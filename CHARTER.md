@@ -1,5 +1,5 @@
 ---
-charter_version: "2.0"
+charter_version: "2.1"
 project: jocasta
 created: 2026-09-04
 last_amended: 2026-12-07
@@ -111,7 +111,7 @@ Primary user: an engineer on a team that builds its own tools, at the moment the
 - **Tradeoff accepted:** Any other change to an entry you do not own has no automated path; an owner who is not a repository collaborator cannot veto.
 - **Affects:** D-3, R-5, P-4, P-5, N-5.
 
-### D-10 — Elevated workflow credentials are short-lived: the workflow token by default, an OctoSTS-minted App token when more is needed (2026-09-07, active)
+### D-10 — Elevated workflow credentials are short-lived: the workflow token by default, an OctoSTS-minted App token when more is needed (2026-09-07, active; private-source clause superseded → D-12)
 - **Decision:** `init` turns on "Allow GitHub Actions to create and approve pull requests" right after creating the repo, so the stale sweep opens PRs with the per-job `GITHUB_TOKEN`; no secret is stored. When an instance needs more — sweep PRs that trigger `pull_request` workflows, or sources in private repositories — the template's workflows exchange their OIDC identity for a minutes-lived GitHub App token through OctoSTS (Chainguard), governed by a trust policy committed in the instance repo. A long-lived personal access token is discouraged, not documented as a route.
 - **Rejected:** A PAT or App private key stored as a repo secret (a standing credential with write access to the registry, rotated by nobody); dropping the stale-source PR route (R-5's third route).
 - **Tradeoff accepted:** `init` touches one repository setting beyond the workflow files; OctoSTS is a third-party App a team installs once; with only the workflow token, PRs the sweep opens do not trigger `pull_request` workflows until a human pushes to them.
@@ -122,6 +122,12 @@ Primary user: an engineer on a team that builds its own tools, at the moment the
 - **Rejected:** Keeping D-4 (hosted demos and internal web apps stay homeless, the cost D-4 itself accepted); admitting hosted tools but not documents (a judgment call at the door, where an address is a mechanical line); storing assets in the registry repo (breaks N-3 and P-6 and turns the archive into a file store).
 - **Tradeoff accepted:** The archive can slide toward the bookmark list D-4 feared, so ownership, liveness, and deprecation now carry the whole difference. Many addresses cannot be checked for reachability (T-4). T-1's ~200-entry limit is in reach from the start for an instance that imports an existing catalog.
 - **Affects:** North Star, N-3, N-4 (retired), P-6, R-5, R-6, D-4 (superseded), T-1, T-4.
+
+### D-12 — The instance's trust policy reaches only the instance repo (2026-12-07, active)
+- **Decision:** The OctoSTS trust policy the template commits grants the instance's own `main`-branch workflows `contents` and `pull_requests` write on the instance repo and nothing else. Reaching sources in a team's other private repositories takes an organization-level trust policy, which the template does not carry. This corrects D-10's claim that the policy committed in the instance repo governs access to private sources; the rest of D-10 stands.
+- **Rejected:** No alternative was weighed: task 13 of `feat-jocasta-v1` scoped the policy to the instance repo and documented the organization-level gap, and the charter was never reconciled against it.
+- **Tradeoff accepted:** Until a team sets up an organization-level policy by hand, its workflows cannot confirm that sources in its other private repositories are still there, so R-6's reachable-source gate and R-5's stale-source route do not cover those entries.
+- **Affects:** D-10, R-5, R-6, T-4.
 
 ## Open Tensions
 
@@ -137,3 +143,4 @@ Primary user: an engineer on a team that builds its own tools, at the moment the
 | 1.0 | 2026-09-04 | Founded (greenfield init). |
 | 1.1 | 2026-09-07 | Added D-8, D-9, D-10; resolved T-2 (reconcile feat-jocasta-v1; D-10 revised with the user toward short-lived credentials). |
 | 2.0 | 2026-12-07 | Re-founding (D-11): any asset with a URL or URI may be registered; D-4 superseded, N-4 retired, N-3 and P-6 sharpened, T-4 opened. |
+| 2.1 | 2026-12-07 | D-12 recorded, narrowing D-10's private-source clause (drift review dr4). |

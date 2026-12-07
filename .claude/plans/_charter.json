@@ -9,5 +9,11 @@
       "D-10",
       "T-2 resolved"
     ]
-  }
+  },
+  "last_drift_review": {
+    "at": "2026-12-07T16:23:22-05:00",
+    "evidence_window": "ff06d88..3fb5fd9",
+    "findings_total": 4
+  },
+  "dismissed_findings": []
 }
