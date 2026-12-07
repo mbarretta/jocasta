@@ -1,0 +1,383 @@
+{
+  "slug": "improve-d11-asset-kinds",
+  "title": "Realign the validator, register protocol, and docs with D-11's any-address scope; give validate a read-only identity",
+  "kind": "improvement",
+  "mode": "dev",
+  "created": "2026-12-07",
+  "status": "in_progress",
+  "context": "The 2026-12-07 drift review (charter v2.0, after the D-11 re-founding) found that the machinery still enforces superseded D-4: the validator's kind enum (cli, script, skill), register.md's refusal of hosted services and documents, SKILL.md's description and Boundaries bullet, and both READMEs still admit only locally runnable tools, so a hosted demo, deck, doc, or web app cannot be registered (findings dr1, dr3). The user chose: kind becomes an asset-type label with eight values (cli, script, skill, demo, app, doc, deck, video); the change ships in place under schema_version 1, because the new list is a superset and every existing entry stays valid, and the v1 tag is moved forward after merge with separate approval so every instance's pinned actions accept the new kinds. Finding dr2 (http(s)-only sources; 401/403 treated as dead) sits on open tension T-4 and is explicitly out of scope. The user also adopted deferral d13 from feat-jocasta-v1 (a read-only OctoSTS identity for validate); d12 and d14 (CLAUDE.md one-liners) are fixed by direct edit outside the harness because harness contexts never write CLAUDE.md.",
+  "charter": {
+    "path": "CHARTER.md",
+    "checked_at": "2026-12-07T17:50:51-05:00",
+    "advances": [
+      "R-2",
+      "R-6"
+    ],
+    "tensions": [],
+    "reconciled_at": null,
+    "amendments": []
+  },
+  "verification": "uv run pytest -q && uv run python scripts/validate.py --root template --offline",
+  "constraints": [
+    "No change to how `source` is checked: accepted schemes, reachability, and the handling of auth-gated or unreachable sources stay exactly as on main (charter T-4 is open and is not settled here)",
+    "SCHEMA_VERSION stays 1 and template/jocasta.yaml keeps `schema_version: 1`; every entry that validates on main still validates (the kind list only grows)",
+    "No new frontmatter key and no field made newly required or newly forbidden (charter N-7, P-2)",
+    "Skill text never says an asset or tool 'does not exist'; refusals say it does not appear in, or cannot be shelved in, the archive (charter R-8, D-7)",
+    "Nothing under scripts/, template/, skills/, or .github/ names any one organization, team, or company (charter N-6)"
+  ],
+  "parallelism": "auto",
+  "wave_execution": "runner",
+  "signing_disabled": false,
+  "security_audit": "auto",
+  "quality_review": "auto",
+  "deferred_review": "auto",
+  "plan_review": "auto",
+  "sweep": false,
+  "model_overrides": {
+    "task_runner": "sonnet",
+    "implementer": "sonnet",
+    "evaluator": "sonnet",
+    "security_auditor": null,
+    "quality_reviewer": "sonnet"
+  },
+  "tasks": [
+    {
+      "id": "1",
+      "title": "Widen kind to an eight-value asset-type label in the validator and schema (charter D-11)",
+      "status": "in_progress",
+      "depends_on": [],
+      "origin": "planned",
+      "files": [
+        "scripts/jocasta_common.py",
+        "scripts/validate.py",
+        "skills/jocasta/references/schema.md",
+        "tests/test_common.py",
+        "tests/test_validate.py"
+      ],
+      "why": "D-11 makes kind a label for what the reader will get rather than the admission gate, so the validator must accept demos, apps, docs, decks, and videos while still rejecting values outside a fixed list (charter D-11, P-4).",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "critical": true,
+          "text": "`KINDS` in scripts/jocasta_common.py is exactly (\"cli\", \"script\", \"skill\", \"demo\", \"app\", \"doc\", \"deck\", \"video\"), and the validator's `kind` failure line names all eight values (charter D-11)"
+        },
+        {
+          "id": "ac2",
+          "critical": true,
+          "text": "New tests prove that an entry with `kind: deck` and one with `kind: app`, each with an https source, validate clean under `--offline`, and that an entry whose kind is outside the eight (the existing `webapp` cases in tests/fixtures/invalid/kind-invalid and tests/test_validate.py) still fails with the `kind` rule (charter D-11, R-6)"
+        },
+        {
+          "id": "ac3",
+          "critical": true,
+          "text": "SCHEMA_VERSION in scripts/validate.py stays 1, template/jocasta.yaml is untouched, and every existing valid fixture still validates clean (backward-compatible superset)"
+        },
+        {
+          "id": "ac4",
+          "text": "skills/jocasta/references/schema.md's `kind` row lists the eight values grouped by what the reader does (run locally: cli, script, skill; open: demo, app; read or watch: doc, deck, video), and its load-bearing cell gives a reason that holds under D-11 (it tells a reader, before opening the source, whether they will run, open, read, or watch the asset, and search shows it beside each candidate) with no mention of D-4 or N-4 (charter P-2, D-11)"
+        },
+        {
+          "id": "ac5",
+          "text": "schema.md states that admission is decided by the `source` rule (an entry must point at the asset's address; the archive never stores it), not by `kind`, citing D-11 and N-3, and the `install` row says it is normally present only for kinds a person runs (cli, script, skill) without adding any validator rule"
+        },
+        {
+          "id": "ac6",
+          "text": "tests/test_common.py's `KINDS` pin is updated deliberately to the eight-value tuple; no test is deleted, skipped, or loosened"
+        }
+      ],
+      "notes": "",
+      "verdicts": [],
+      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-d11-task-1",
+      "branch": "harness/improve-d11-asset-kinds/task-1",
+      "drift": null,
+      "self_review": null
+    },
+    {
+      "id": "2",
+      "title": "Rewrite the register protocol, SKILL.md, and both READMEs around D-11's address line (charter D-11; drift dr1, dr3)",
+      "status": "in_progress",
+      "depends_on": [],
+      "origin": "planned",
+      "files": [
+        "skills/jocasta/references/register.md",
+        "skills/jocasta/SKILL.md",
+        "README.md",
+        "template/README.md",
+        "tests/test_register_reference.py"
+      ],
+      "why": "The skill and the docs still refuse demos, decks, docs, and web apps and advertise the runnable-only line, and init copies the template README into every new registry, so the guided pass must admit anything with an address and say so (charter D-11, U-2, R-2).",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "critical": true,
+          "text": "register.md's admission section admits any asset the submitter can give an address for (a tool, a hosted demo, a web app, a doc, a deck, a video) and refuses only what the archive cannot point to: a file pasted or attached with no address, a local path, or a request to keep the file itself. The refusal keeps \"Nothing written.\" and the archive wording, cites D-11 (and N-3 for storing), and no longer cites D-4 or N-4; it defers which addresses the validator accepts to schema.md's `source` rule rather than deciding it (charter D-11, N-3, P-6, R-8, T-4)"
+        },
+        {
+          "id": "ac2",
+          "critical": true,
+          "text": "register.md's kind question and its drafted frontmatter template offer the eight kinds (cli, script, skill, demo, app, doc, deck, video) in plain words, so the submitter is never shown the enum, and the install line is drafted only for cli, script, and skill (charter R-2, D-11)"
+        },
+        {
+          "id": "ac3",
+          "critical": true,
+          "text": "skills/jocasta/SKILL.md's description no longer says \"not for things that cannot be run locally\" and its Boundaries bullet states the D-11 line (anything with an address, never stored) instead of citing D-4; the description stays under 1024 characters and keeps every trigger phrase tests/test_plugin_skeleton.py pins (charter D-11)"
+        },
+        {
+          "id": "ac4",
+          "text": "README.md's admission paragraph and its 'Register a tool' kind wording, and template/README.md's opening line, describe the address line and the eight kinds instead of the runnable-only line; template/README.md keeps every phrase tests/test_template.py pins (charter D-11; drift dr3)"
+        },
+        {
+          "id": "ac5",
+          "critical": true,
+          "text": "tests/test_register_reference.py's boundary test is updated deliberately to pin the new boundary: it asserts D-11 is cited, \"nothing written\" is kept, the refusal covers a missing address, and D-4 is no longer cited; it is not deleted or weakened to a vaguer assertion"
+        }
+      ],
+      "notes": "",
+      "verdicts": [],
+      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-d11-task-2",
+      "branch": "harness/improve-d11-asset-kinds/task-2",
+      "drift": null,
+      "self_review": null
+    },
+    {
+      "id": "3",
+      "title": "Give validate its own read-only OctoSTS identity (deferral d13; charter D-10, D-12)",
+      "status": "pending",
+      "depends_on": [],
+      "origin": "remediation",
+      "files": [
+        "template/.github/chainguard/jocasta-validate.sts.yaml",
+        "template/.github/workflows/validate.yml",
+        "skills/jocasta/references/init-connect.md",
+        "template/README.md",
+        "tests/test_template.py",
+        "tests/test_init_connect_reference.py",
+        "README.md"
+      ],
+      "why": "validate only reads, yet it shares the sweep's jocasta identity, which mints contents and pull_requests write on every default-branch push; a separate read-only identity is the least-privilege fix d13 deferred to the user (charter D-10, D-12).",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "critical": true,
+          "text": "Verified against upstream, with durable evidence: the new policy's header comment records the fetched octo-sts/app commit SHA and the commit-pinned documentation path(s) that support the identity-to-filename mapping (`.github/chainguard/{identity}.sts.yaml`) and the read-only contents permission, and the implemented filename and permission agree with that recorded evidence. Fetch the upstream docs with gh or curl before writing as an implementation step; execution order and HANDOFF notes are not acceptance evidence"
+        },
+        {
+          "id": "ac2",
+          "critical": true,
+          "text": "template/.github/chainguard/jocasta-validate.sts.yaml grants exactly read-only `contents` to the same issuer and default-branch subject (`repo:PLACEHOLDER_REPO:ref:refs/heads/main`) as jocasta.sts.yaml, with a header comment in the same style; template/.github/workflows/validate.yml's OctoSTS step uses `identity: jocasta-validate`; stale-sweep.yml and jocasta.sts.yaml are unchanged (charter D-10, D-12)"
+        },
+        {
+          "id": "ac3",
+          "critical": true,
+          "text": "validate still falls back to the per-job token when the exchange fails: the step keeps `continue-on-error: true` and the action's token input keeps `${{ steps.octo-sts.outputs.token || github.token }}`"
+        },
+        {
+          "id": "ac4",
+          "text": "skills/jocasta/references/init-connect.md's 'Replace the placeholders' step substitutes PLACEHOLDER_REPO in both policy files and its post-substitution grep check covers both; its 'What init does not do' paragraph, README.md's credential explanation (the paragraph naming jocasta.sts.yaml), template/README.md's trust-policy paragraph, and validate.yml's comment above the OctoSTS step consistently say validate uses jocasta-validate.sts.yaml (contents read only) and stale-sweep uses jocasta.sts.yaml (contents and pull_requests write), keeping the existing fallback and organization-level private-source caveats (charter D-12)"
+        },
+        {
+          "id": "ac5",
+          "critical": true,
+          "text": "Tests pin the new shape deliberately: tests/test_template.py's expected file set includes the new policy, the validate step's identity is asserted as `jocasta-validate` and the sweep's as `jocasta`, and the placeholder-count test reflects one PLACEHOLDER_REPO per policy file; tests/test_init_connect_reference.py pins both policy files in the substitution step; no test is deleted, skipped, or loosened"
+        }
+      ],
+      "notes": "Adopted from feat-jocasta-v1 deferral d13 at intake.",
+      "verdicts": [],
+      "worktree": "",
+      "branch": "",
+      "drift": null,
+      "self_review": null
+    }
+  ],
+  "security_findings": [],
+  "quality_findings": [],
+  "deferrals": [],
+  "gap_notes": [],
+  "log": [
+    {
+      "timestamp": "2026-12-07T17:50:51-05:00",
+      "note": "Plan authored from drift findings dr1 and dr3 (charter v2.0). User decisions at clarify: eight asset-type kinds; widen in place under schema 1 and move the v1 tag after merge with separate approval; adopt deferrals d12 and d14 (direct CLAUDE.md edits outside the harness) and d13 (task 3)."
+    },
+    {
+      "timestamp": "2026-12-07T17:54:27-05:00",
+      "note": "Codex plan review: 2 rounds; verdict approve; 2 applied / 0 deferred / 1 rejected."
+    },
+    {
+      "timestamp": "2026-12-07T17:59:30-05:00",
+      "note": "Phase 4.5: 2 waves. Wave 1 = tasks 1 and 2 (disjoint files; task 2 also predicted to touch tests/test_plugin_skeleton.py because it pins SKILL.md trigger phrases). Wave 2 = task 3, serialized behind task 2 on README.md and template/README.md (class 1 lexical). Codex pr2's depends_on was rejected in favor of this physical serialization."
+    },
+    {
+      "timestamp": "2026-12-07T17:59:30-05:00",
+      "note": "Pre-flight: signing not enforced (commit.gpgsign unset), signing_disabled=false. Wave dispatch mode: runner (Claude Code 2.1.337). cycle_base_sha=16cd1302e5d92a9fcff7c120f3726bb155b508b4."
+    },
+    {
+      "timestamp": "2026-12-07T18:00:05-05:00",
+      "note": "Plan started: task 1 dispatched"
+    },
+    {
+      "timestamp": "2026-12-07T18:00:05-05:00",
+      "note": "Dispatched task 1 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-d11-task-1"
+    },
+    {
+      "timestamp": "2026-12-07T18:00:06-05:00",
+      "note": "Dispatched task 2 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-d11-task-2"
+    }
+  ],
+  "plan_review_state": {
+    "rounds": [
+      {
+        "round": 1,
+        "started_at": "2026-12-07T17:51:11-05:00",
+        "duration_s": 88,
+        "model_resolved": null,
+        "verdict": "revise",
+        "findings": 3,
+        "applied": 2,
+        "deferred": 0,
+        "rejected": 1,
+        "exit": "ok",
+        "recorded_at": "2026-12-07T17:53:15-05:00"
+      },
+      {
+        "round": 2,
+        "started_at": "2026-12-07T17:53:23-05:00",
+        "duration_s": 55,
+        "model_resolved": null,
+        "verdict": "approve",
+        "findings": 0,
+        "applied": 0,
+        "deferred": 0,
+        "rejected": 0,
+        "exit": "ok",
+        "recorded_at": "2026-12-07T17:54:26-05:00"
+      }
+    ],
+    "threshold": "high",
+    "max_rounds": 3,
+    "time_budget_s": 1200,
+    "round_timeout_s": 480,
+    "enabled_by": "auto",
+    "stop_reason": "approve",
+    "summary": "2 rounds; verdict approve; 2 applied / 0 deferred / 1 rejected",
+    "last_run_at": "2026-12-07T17:54:27-05:00"
+  },
+  "plan_review_findings": [
+    {
+      "id": "pr1",
+      "reviewer_ref": "f1",
+      "status": "applied",
+      "disposition_reason": "Applied: ac1 now grades a durable artifact, the fetched octo-sts/app SHA and doc paths recorded in the new policy's header comment; fetching first stays an instruction.",
+      "dispositioned_at": "2026-12-07T17:53:15-05:00",
+      "supersedes": null,
+      "discovered_at": "2026-12-07T17:53:05-05:00",
+      "severity": "high",
+      "confidence": 0.99,
+      "category": "untestable-ac",
+      "target": "tasks[2].acceptance_criteria[0]",
+      "title": "The upstream-verification criterion requires invisible execution history",
+      "description": "A diff and verification result cannot establish that documentation was fetched before any writing. Recording only a revision in HANDOFF notes also puts the evidence outside the evaluator's stated inputs. A correct implementation can therefore fail this critical criterion.",
+      "evidence": "Opened tests/test_template.py:209-241: existing checks inspect policy fields, workflow identities, and fallback expressions. Opened .github/workflows/ci.yml:23-26: verification runs pytest and offline template validation; neither exposes documentation-fetch timing or HANDOFF contents.",
+      "recommendation": "Keep fetching upstream documentation as an implementation instruction, but grade a durable evidence artifact and the resulting policy.",
+      "suggested_change": {
+        "op": "modify",
+        "target": "tasks[2].acceptance_criteria[0].text",
+        "proposed": "The new policy's header comments record the fetched octo-sts/app commit SHA and commit-pinned documentation paths supporting the identity-to-policy filename mapping and `permissions: {contents: read}`. The implemented filename and permission mapping agree with that recorded evidence. Fetch upstream documentation before implementation as a task instruction; execution order and HANDOFF notes are not acceptance evidence."
+      },
+      "round": 1
+    },
+    {
+      "id": "pr2",
+      "reviewer_ref": "f2",
+      "status": "rejected",
+      "disposition_reason": "Phase 4.5 conflict analysis puts same-file tasks in separate waves; depends_on is reserved for logical ordering per plan-schema, and task 3 has no logical dependency on task 2.",
+      "dispositioned_at": "2026-12-07T17:53:15-05:00",
+      "supersedes": null,
+      "discovered_at": "2026-12-07T17:53:05-05:00",
+      "severity": "medium",
+      "confidence": 1,
+      "category": "parallel-conflict",
+      "target": "tasks[2].depends_on",
+      "title": "Tasks 2 and 3 both edit the template README",
+      "description": "Both tasks have empty dependency lists and require changes to template/README.md. They should not be dispatched in the same parallel wave under the review's same-file rule.",
+      "evidence": "Opened template/README.md:3, which contains task 2's admission paragraph, and template/README.md:35, which contains task 3's trust-policy paragraph. Both are edits to the same tracked file.",
+      "recommendation": "Serialize task 3 after task 2.",
+      "suggested_change": {
+        "op": "modify",
+        "target": "tasks[2].depends_on",
+        "proposed": "[\"2\"]"
+      },
+      "round": 1
+    },
+    {
+      "id": "pr3",
+      "reviewer_ref": "f3",
+      "status": "applied",
+      "disposition_reason": "Verified README.md:85, init-connect.md:89, and validate.yml:28 name the shared policy; task 3 ac4 now covers all of them and README.md joined task 3's files.",
+      "dispositioned_at": "2026-12-07T17:53:15-05:00",
+      "supersedes": null,
+      "discovered_at": "2026-12-07T17:53:05-05:00",
+      "severity": "medium",
+      "confidence": 0.99,
+      "category": "missing-task",
+      "target": "tasks[2].acceptance_criteria[3]",
+      "title": "Other authoritative instructions still assign validate the write policy",
+      "description": "Updating only the substitution step and template README leaves the init protocol's closing explanation and machinery README describing validate as using jocasta.sts.yaml. These instructions would contradict the new read-only identity while every listed criterion could pass.",
+      "evidence": "Opened skills/jocasta/references/init-connect.md:89: it assigns both workflows to jocasta.sts.yaml with contents and pull_requests write. README.md:85 likewise assigns validate and stale-sweep to the single jocasta.sts.yaml policy. template/.github/workflows/validate.yml:28 also names that policy in its explanatory comment.",
+      "recommendation": "Extend the existing documentation criterion to cover all descriptions of the identity being changed.",
+      "suggested_change": {
+        "op": "modify",
+        "target": "tasks[2].acceptance_criteria[3].text",
+        "proposed": "skills/jocasta/references/init-connect.md's 'Replace the placeholders' step substitutes PLACEHOLDER_REPO in both policy files and its post-substitution grep check covers both. Its 'What init does not do' paragraph, README.md's credential explanation, template/README.md's trust-policy explanation, and validate.yml's adjacent comment consistently identify jocasta-validate.sts.yaml as contents-read-only for validate and jocasta.sts.yaml as contents/pull_requests-write for stale-sweep. Preserve the existing fallback and organization-level private-source caveats. Add README.md to this task's files."
+      },
+      "round": 1
+    }
+  ],
+  "parallel_plan": {
+    "computed_at": "2026-12-07T17:59:29-05:00",
+    "base_branch": "main",
+    "cycle_base_sha": "16cd1302e5d92a9fcff7c120f3726bb155b508b4",
+    "waves": [
+      {
+        "id": 1,
+        "tasks": [
+          "1",
+          "2"
+        ],
+        "notes": "Task 1 (validator, schema.md, test_common, test_validate) and task 2 (register.md, SKILL.md, both READMEs, test_register_reference, test_plugin_skeleton) touch disjoint files; no shared config or fixture."
+      },
+      {
+        "id": 2,
+        "tasks": [
+          "3"
+        ],
+        "notes": "Task 3 shares README.md and template/README.md with task 2 (class 1 lexical), so it runs after wave 1 merges."
+      }
+    ],
+    "predicted_files": {
+      "1": [
+        "scripts/jocasta_common.py",
+        "scripts/validate.py",
+        "skills/jocasta/references/schema.md",
+        "tests/test_common.py",
+        "tests/test_validate.py",
+        "tests/fixtures/"
+      ],
+      "2": [
+        "skills/jocasta/references/register.md",
+        "skills/jocasta/SKILL.md",
+        "README.md",
+        "template/README.md",
+        "tests/test_register_reference.py",
+        "tests/test_plugin_skeleton.py"
+      ],
+      "3": [
+        "template/.github/chainguard/jocasta-validate.sts.yaml",
+        "template/.github/workflows/validate.yml",
+        "skills/jocasta/references/init-connect.md",
+        "template/README.md",
+        "README.md",
+        "tests/test_template.py",
+        "tests/test_init_connect_reference.py"
+      ]
+    }
+  }
+}
