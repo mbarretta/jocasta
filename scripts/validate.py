@@ -19,7 +19,8 @@ Rules, by name (the middle field of each line):
 - ``name``           equals the filename stem, is kebab-case, and is unique
 - ``owner``          present and a GitHub login, or ``~`` for a released entry
 - ``source``         an http(s) URL that answers (skipped with ``--offline``)
-- ``kind``           one of ``cli``, ``script``, ``skill``
+- ``kind``           one of ``cli``, ``script``, ``skill``, ``demo``, ``app``,
+                     ``doc``, ``deck``, ``video``
 - ``install``        when present, a non-empty one-line string
 - ``registered``     an ISO calendar date
 - ``status``         one of ``active``, ``deprecated``

@@ -39,13 +39,15 @@ touched without reading the whole diff. It is not a diff viewer.
 | `name` | yes | string | Equals the filename stem; kebab-case (`[a-z0-9]` words joined by single hyphens); unique across `entries/`. | It is the identity every other file refers to: `adoption.yaml` keys, PR titles, the `show <name>` mode, and the filename itself. Uniqueness is what makes "name unused" checkable (R-6). |
 | `owner` | yes | GitHub login, or `~` | A single login (GitHub's rules: alphanumerics and single hyphens, no leading or trailing hyphen, at most 39 characters). `~` (YAML null) means the entry has been released. | One accountable name is what makes deprecation, transfer, and staleness answerable (R-4, D-5), and it is what the direct-commit authorization check compares against. |
 | `source` | yes | http(s) URL | Must be reachable: github.com URLs are checked with `gh api repos/{owner}/{repo}` (so private repos the caller can see count); other URLs get an HTTP HEAD, falling back to GET. Skipped under `--offline`. | The archive describes tools it never owns (P-6); the source is the only pointer to the real thing, and a dead source is exactly what the stale-source route exists to catch (R-5, R-6). |
-| `kind` | yes | enum: `cli`, `script`, `skill` | One of the three values. | This is the D-4 boundary made mechanical: an entry must be something a person can run locally, and the enum refuses anything else (N-4). |
-| `install` | no | string | When present, a non-empty one-line command. | Optional on purpose: a found tool is installed by hand in v1 (D-6), so this is a convenience for the reader, not a contract. |
+| `kind` | yes | enum, by what the reader does: run locally `cli`, `script`, `skill`; open `demo`, `app`; read or watch `doc`, `deck`, `video` | One of the eight values. | It tells a reader, before they open the source, whether they will run, open, read, or watch the asset, and search shows it beside each candidate (R-1). It labels what the reader will get; it does not decide admission (D-11). |
+| `install` | no | string | When present, a non-empty one-line command. Normally present only for the kinds a person runs (`cli`, `script`, `skill`); no rule enforces that. | Optional on purpose: a found asset is installed by hand in v1 (D-6), so this is a convenience for the reader, not a contract. |
 | `registered` | yes | ISO date `YYYY-MM-DD` | A calendar date, not a timestamp. | Lets a reader tell a recent entry from an old one at a glance and gives the stale sweep and any later report a fixed anchor without reading git history. |
 | `status` | yes | enum: `active`, `deprecated` | One of the two values. | Deprecated entries stay in the archive and stay searchable (R-5); this flag is how they are clearly marked instead of deleted. |
 | `deprecated` | iff `status: deprecated` | mapping | Present when and only when `status` is `deprecated`. Keys: `route` (required, enum: `owner`, `consensus`, `stale-source`), `date` (required, ISO date), `note` (optional, non-empty string). | Records which of the three routes retired the tool and when (R-5), so the archive can say why something is deprecated rather than only that it is. |
 
 Anything else in the frontmatter fails validation with `unknown-key`.
+
+Admission is decided by the `source` rule, not by `kind`: an entry must point at the asset's address, and the archive never stores the asset itself (D-11, N-3). Any of the eight kinds may be registered; a value outside the eight fails the `kind` rule.
 
 ### Body
 

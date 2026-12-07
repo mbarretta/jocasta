@@ -56,7 +56,10 @@ ENTRIES_README = "README.md"
 # --- schema vocabulary (schema.md is the prose; this is the one code copy) ----
 
 KNOWN_KEYS = ("name", "owner", "source", "kind", "install", "registered", "status", "deprecated")
-KINDS = ("cli", "script", "skill")
+# What the reader will get, grouped by what they do with it: run locally (cli,
+# script, skill), open (demo, app), read or watch (doc, deck, video). A label,
+# not an admission gate (charter D-11); admission is the ``source`` rule.
+KINDS = ("cli", "script", "skill", "demo", "app", "doc", "deck", "video")
 STATUS_ACTIVE = "active"
 STATUS_DEPRECATED = "deprecated"
 STATUSES = (STATUS_ACTIVE, STATUS_DEPRECATED)

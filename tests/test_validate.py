@@ -170,6 +170,25 @@ def test_adoption_yaml_is_optional(tmp_path):
     assert validate.validate_registry(tmp_path, offline=True) == []
 
 
+# --- kind: an eight-value label, not an admission gate (charter D-11) --------
+
+
+@pytest.mark.parametrize("kind", ["cli", "script", "skill", "demo", "app", "doc", "deck", "video"])
+def test_every_kind_value_validates_clean_with_an_https_source(tmp_path, kind):
+    (tmp_path / "jocasta.yaml").write_text("schema_version: 1\n")
+    (tmp_path / "entries").mkdir()
+    text = entry_text("some-asset", "alice").replace("kind: cli", f"kind: {kind}")
+    (tmp_path / "entries" / "some-asset.md").write_text(text)
+    assert validate.validate_registry(tmp_path, offline=True) == []
+
+
+def test_kind_failure_line_names_all_eight_values():
+    failures = validate.validate_registry(INVALID / "kind-invalid", offline=True)
+    assert len(failures) == 1
+    for kind in ("cli", "script", "skill", "demo", "app", "doc", "deck", "video"):
+        assert kind in failures[0].split("is not one of ", 1)[1].split(", ")
+
+
 # --- --changed-only / --actor: push authorization ----------------------------
 
 # Every temporary repository below is hermetic: the developer's global and

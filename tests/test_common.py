@@ -315,7 +315,7 @@ def test_is_reachable_rejects_non_http_urls(url):
 
 
 def test_schema_vocabulary_is_defined_once_here():
-    assert jc.KINDS == ("cli", "script", "skill")
+    assert jc.KINDS == ("cli", "script", "skill", "demo", "app", "doc", "deck", "video")
     assert jc.STATUSES == ("active", "deprecated") == (jc.STATUS_ACTIVE, jc.STATUS_DEPRECATED)
     assert jc.ROUTES == ("owner", "consensus", "stale-source") == (jc.ROUTE_OWNER, jc.ROUTE_CONSENSUS, jc.ROUTE_STALE_SOURCE)
     assert jc.KNOWN_KEYS == ("name", "owner", "source", "kind", "install", "registered", "status", "deprecated")
