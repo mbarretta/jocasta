@@ -10,8 +10,6 @@ deprecated:
   date: 2026-08-15
   note: Superseded by example-cli, which handles nested directories.
 ---
-Prints the top-level directories a branch touched, one per line. Shell only,
-no dependencies.
+Prints the top-level directories a branch touched, one per line. Shell only, no dependencies.
 
-Deprecated by its owner in favor of example-cli. It still runs, but it does
-not understand nested directories and will not be fixed.
+Deprecated by its owner in favor of example-cli. It still runs, but it does not understand nested directories and will not be fixed.

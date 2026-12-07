@@ -1,10 +1,6 @@
 # Registry schema
 
-This file is the schema. `scripts/validate.py` enforces exactly what is written
-here and nothing else: a frontmatter key that does not appear below is an
-error, and no field is ever added to serve a downstream consumer (charter N-7,
-D-6). Every required field carries a one-line reason it is load-bearing,
-because a required field that is not load-bearing is a bug (charter P-2).
+This file is the schema. `scripts/validate.py` enforces exactly what is written here and nothing else: a frontmatter key that does not appear below is an error, and no field is ever added to serve a downstream consumer (charter N-7, D-6). Every required field carries a one-line reason it is load-bearing, because a required field that is not load-bearing is a bug (charter P-2).
 
 A registry instance is a git repository with three kinds of file:
 
@@ -17,8 +13,7 @@ entries/README.md     reserved; not an entry, ignored by the validator
 
 ## Entry files: `entries/<name>.md`
 
-One Markdown file per tool. The frontmatter is the mechanical part the
-validator checks; the body is prose the skill reads when it searches.
+One Markdown file per tool. The frontmatter is the mechanical part the validator checks; the body is prose the skill reads when it searches.
 
 ```markdown
 ---
@@ -54,22 +49,13 @@ Anything else in the frontmatter fails validation with `unknown-key`.
 
 ### Body
 
-The body is everything after the closing `---`. At least one non-empty
-paragraph is required. Write it in the words someone with the need would use:
-first what the tool does, then when you would reach for it and what it is not.
-Search reads the body, not just the name (R-1), so an empty body is an entry
-nobody will find.
+The body is everything after the closing `---`. At least one non-empty paragraph is required. Write it in the words someone with the need would use: first what the tool does, then when you would reach for it and what it is not. Search reads the body, not just the name (R-1), so an empty body is an entry nobody will find.
 
 ### Ownership states
 
-- A new entry must name an owner. The skill defaults it to the caller's GitHub
-  login.
-- `owner: ~` is legal only on an existing entry after its owner has released
-  it. The schema check accepts `~` wherever it appears; the rule that a release
-  must be performed by the previous owner is enforced by the push authorization
-  check (`--changed-only`, below), not by the schema.
-- A released entry stays `status: active` and search shows it as unowned.
-  Anyone may claim it.
+- A new entry must name an owner. The skill defaults it to the caller's GitHub login.
+- `owner: ~` is legal only on an existing entry after its owner has released it. The schema check accepts `~` wherever it appears; the rule that a release must be performed by the previous owner is enforced by the push authorization check (`--changed-only`, below), not by the schema.
+- A released entry stays `status: active` and search shows it as unowned. Anyone may claim it.
 
 ## `jocasta.yaml`
 
@@ -94,22 +80,18 @@ example-cli: [alice, bob]
 legacy-script: [carol]
 ```
 
-A mapping from tool name to a list of GitHub logins who use the tool. An empty
-file or `{}` means nobody has recorded adoption yet.
+A mapping from tool name to a list of GitHub logins who use the tool. An empty file or `{}` means nobody has recorded adoption yet.
 
 | Rule | Why |
 |---|---|
 | Every key names an existing entry in `entries/`. | Adoption of a tool that does not appear in the archive is noise search would rank on (R-7). |
 | Every value is a list of non-empty strings, each login listed once (compared case-insensitively). | Search counts adopters; a scalar, an empty login, or a repeated one would make the count wrong. |
 
-Push authorization (`--changed-only`, below) restricts a direct commit to
-adding or removing the actor's own login.
+Push authorization (`--changed-only`, below) restricts a direct commit to adding or removing the actor's own login.
 
 ## Validator output
 
-`scripts/validate.py --root DIR [--offline] [--changed-only REF --actor LOGIN [--event NAME]]`
-exits 0 when the registry is clean and 1 when any rule fails, printing one
-plain line per failure:
+`scripts/validate.py --root DIR [--offline] [--changed-only REF --actor LOGIN [--event NAME]]` exits 0 when the registry is clean and 1 when any rule fails, printing one plain line per failure:
 
 ```
 entries/<file>.md: <rule>: <detail>
@@ -117,18 +99,11 @@ adoption.yaml: adoption: <detail>
 jocasta.yaml: <config|schema-version>: <detail>
 ```
 
-Rule names: `frontmatter`, `unknown-key`, `name`, `owner`, `source`, `kind`,
-`install`, `registered`, `status`, `deprecated`, `body`, `adoption`, `config`,
-`schema-version`, and `authorization` (below). The skill shows these lines to
-the submitter verbatim when a write fails; it never bypasses them (P-4).
+Rule names: `frontmatter`, `unknown-key`, `name`, `owner`, `source`, `kind`, `install`, `registered`, `status`, `deprecated`, `body`, `adoption`, `config`, `schema-version`, and `authorization` (below). The skill shows these lines to the submitter verbatim when a write fails; it never bypasses them (P-4).
 
 ## Push authorization: `--changed-only REF --actor LOGIN [--event NAME]`
 
-The schema rules say whether the registry is well formed. The `authorization`
-rule, run by the instance's `validate` workflow on every push to the default
-branch, says whether that push was the actor's to make directly (charter D-3,
-P-4). It diffs `REF...HEAD` inside `--root` and reads both sides from git.
-Logins are compared case-insensitively, as GitHub treats them.
+The schema rules say whether the registry is well formed. The `authorization` rule, run by the instance's `validate` workflow on every push to the default branch, says whether that push was the actor's to make directly (charter D-3, P-4). It diffs `REF...HEAD` inside `--root` and reads both sides from git. Logins are compared case-insensitively, as GitHub treats them.
 
 | Change | Allowed when |
 |---|---|
@@ -138,15 +113,4 @@ Logins are compared case-insensitively, as GitHub treats them.
 | `adoption.yaml` | Under every tool key, the only login that appears or disappears between `REF` and `HEAD` is the actor's own. Adding a key that holds only the actor's login is fine; so is removing one. |
 | anything else | Not the validator's concern; repository permissions govern those files. |
 
-A violation prints `<file>: authorization: <detail>; open a PR instead`. When
-`REF` is the all-zeros SHA of a first push or is not a commit in the checkout,
-every registry file is treated as added and the same rules apply. The check is
-skipped, with a printed notice, when the actor is `github-actions[bot]` (a
-consensus merge) or `NAME` is `pull_request` (the checkout is GitHub's
-synthetic merge of the PR); both are the pull request path, which review and
-the consensus action already gated. On a `push` event, and when `--event` is
-not given at all, `HEAD` is checked even when it is a merge commit; counting
-its parents is never a skip. The workflow runs
-after the push has landed; `references/adoption.md` describes what the workflow
-passes as `REF` and `NAME`, where the rule's reach ends, and the branch
-protection that backstops it.
+A violation prints `<file>: authorization: <detail>; open a PR instead`. When `REF` is the all-zeros SHA of a first push or is not a commit in the checkout, every registry file is treated as added and the same rules apply. The check is skipped, with a printed notice, when the actor is `github-actions[bot]` (a consensus merge) or `NAME` is `pull_request` (the checkout is GitHub's synthetic merge of the PR); both are the pull request path, which review and the consensus action already gated. On a `push` event, and when `--event` is not given at all, `HEAD` is checked even when it is a merge commit; counting its parents is never a skip. The workflow runs after the push has landed; `references/adoption.md` describes what the workflow passes as `REF` and `NAME`, where the rule's reach ends, and the branch protection that backstops it.

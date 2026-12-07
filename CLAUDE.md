@@ -1,10 +1,6 @@
 # Jocasta — working notes for Claude Code
 
-Jocasta is a team tool registry that is only a GitHub repo plus a Claude Code
-skill. What the project is *supposed* to be — north star, requirements,
-non-goals, invariants, and the decision log — lives in `CHARTER.md`. Read it
-before changing behavior; it is the source of truth and is edited only through
-the `/charter` skill, never by hand.
+Jocasta is a team tool registry that is only a GitHub repo plus a Claude Code skill. What the project is *supposed* to be — north star, requirements, non-goals, invariants, and the decision log — lives in `CHARTER.md`. Read it before changing behavior; it is the source of truth and is edited only through the `/charter` skill, never by hand.
 
 ## Verification
 
@@ -12,15 +8,9 @@ the `/charter` skill, never by hand.
 uv run pytest -q
 ```
 
-Run it before every commit. It must exit 0 from a fresh clone. Runtime code
-depends on Python >= 3.11 and PyYAML only; pytest is a `dev` dependency group.
-The scripts must also run under plain `python3` with PyYAML installed, because
-the composite actions invoke them that way (`pip install "pyyaml==6.0.3"`, then
-`python scripts/<name>.py`).
+Run it before every commit. It must exit 0 from a fresh clone. Runtime code depends on Python >= 3.11 and PyYAML only; pytest is a `dev` dependency group. The scripts must also run under plain `python3` with PyYAML installed, because the composite actions invoke them that way (`pip install "pyyaml==6.0.3"`, then `python scripts/<name>.py`).
 
-Machinery CI (`.github/workflows/ci.yml`) runs the suite and then
-`uv run python scripts/validate.py --root template --offline`, so the instance
-template must always validate clean with zero entries.
+Machinery CI (`.github/workflows/ci.yml`) runs the suite and then `uv run python scripts/validate.py --root template --offline`, so the instance template must always validate clean with zero entries.
 
 ## Repo layout
 
@@ -41,9 +31,7 @@ This repo is the **machinery**: the reusable half every team shares.
 | `docs/` | End-to-end verification reports (`e2e-report.md`): what was run against a real sandbox instance, what was observed, and the discrepancies found. |
 | `.claude/plans/` | Harness plan JSONs. Tracked on purpose. |
 
-Machinery vs template is the line to keep sharp: anything a team's registry
-needs at runtime is a script or action here, referenced from the template at a
-pinned ref. The template is data plus glue.
+Machinery vs template is the line to keep sharp: anything a team's registry needs at runtime is a script or action here, referenced from the template at a pinned ref. The template is data plus glue.
 
 ## Running each script locally
 
@@ -66,46 +54,17 @@ uv run python scripts/consensus_merge.py --repo OWNER/REPO --pr N
 uv run python scripts/stale_sweep.py --root <instance> --repo OWNER/REPO --dry-run --pause 0
 ```
 
-Without `uv`, replace `uv run python` with `python3` (PyYAML installed). The
-scripts use `gh` for github.com reachability and for every GitHub API call, so
-`gh auth status` must succeed (or `GH_TOKEN` be set) for anything beyond
-`validate.py --offline`. The tests never reach the network: `gh`, reachability,
-and remotes are faked or replaced by local bare repos.
+Without `uv`, replace `uv run python` with `python3` (PyYAML installed). The scripts use `gh` for github.com reachability and for every GitHub API call, so `gh auth status` must succeed (or `GH_TOKEN` be set) for anything beyond `validate.py --offline`. The tests never reach the network: `gh`, reachability, and remotes are faked or replaced by local bare repos.
 
-To check the plugin manifests the way Claude Code will:
-`claude plugin validate .` (the CLAUDE.md warning it prints is expected; this
-file is for developing the repo, not plugin context).
+To check the plugin manifests the way Claude Code will: `claude plugin validate .` (the CLAUDE.md warning it prints is expected; this file is for developing the repo, not plugin context).
 
 ## Rules that bind every change
 
-- **`CHARTER.md` is edited only through `/charter`.** Record decisions there
-  as amendments, never by hand-editing the file, so the decision log stays a
-  log.
-- **No org-specific assumptions in the machinery** (charter N-6). Nothing under
-  `scripts/`, `template/`, `skills/`, or `.github/` may name any one
-  organization, team, or company, or encode its habits. Example content uses
-  neutral names. A guard test greps for the name; tests that must mention it
-  assemble it from parts so the guard stays clean.
-- **Mechanism gates, the model advises** (charter P-4). Schema, reachability,
-  uniqueness, permissions, and merges are decided by scripts and GitHub
-  Actions, never by prompt text.
-- **No server, database, hosted service, web UI, or generated site** (charter
-  N-1, N-2). If it cannot be done with git and the GitHub API, it does not
-  happen.
-- **Entry schema is exactly what `skills/jocasta/references/schema.md`
-  documents** (charter N-7, P-2). Unknown keys are rejected; no field is added
-  to serve a downstream consumer. `SCHEMA_VERSION` in `validate.py` and the
-  template's `schema_version` move together.
-- **Archive wording** (charter R-8, D-7). Skill text never says a tool "does
-  not exist"; it says the tool "does not appear in the archive". A test scans
-  `skills/` for the forbidden phrase outside lines that forbid it.
-- **CLI contracts are fixed** because the composite actions call them:
-  `validate.py --root DIR [--offline] [--changed-only REF --actor LOGIN [--event NAME]]`,
-  `consensus_merge.py --repo OWNER/REPO --pr N`,
-  `stale_sweep.py --root DIR --repo OWNER/REPO [--dry-run]`. Add flags; never
-  rename or remove these.
-- **Structural tests pin the docs.** `tests/test_plugin_skeleton.py`,
-  `test_search_reference.py`, `test_register_reference.py`, and
-  `test_template.py` assert the SKILL.md mode table, reference wording, and
-  template shape. Update a test only when the doc change it pins is the
-  deliberate one; never loosen it to get green.
+- **`CHARTER.md` is edited only through `/charter`.** Record decisions there as amendments, never by hand-editing the file, so the decision log stays a log.
+- **No org-specific assumptions in the machinery** (charter N-6). Nothing under `scripts/`, `template/`, `skills/`, or `.github/` may name any one organization, team, or company, or encode its habits. Example content uses neutral names. A guard test greps for the name; tests that must mention it assemble it from parts so the guard stays clean.
+- **Mechanism gates, the model advises** (charter P-4). Schema, reachability, uniqueness, permissions, and merges are decided by scripts and GitHub Actions, never by prompt text.
+- **No server, database, hosted service, web UI, or generated site** (charter N-1, N-2). If it cannot be done with git and the GitHub API, it does not happen.
+- **Entry schema is exactly what `skills/jocasta/references/schema.md` documents** (charter N-7, P-2). Unknown keys are rejected; no field is added to serve a downstream consumer. `SCHEMA_VERSION` in `validate.py` and the template's `schema_version` move together.
+- **Archive wording** (charter R-8, D-7). Skill text never says a tool "does not exist"; it says the tool "does not appear in the archive". A test scans `skills/` for the forbidden phrase outside lines that forbid it.
+- **CLI contracts are fixed** because the composite actions call them: `validate.py --root DIR [--offline] [--changed-only REF --actor LOGIN [--event NAME]]`, `consensus_merge.py --repo OWNER/REPO --pr N`, `stale_sweep.py --root DIR --repo OWNER/REPO [--dry-run]`. Add flags; never rename or remove these.
+- **Structural tests pin the docs.** `tests/test_plugin_skeleton.py`, `test_search_reference.py`, `test_register_reference.py`, and `test_template.py` assert the SKILL.md mode table, reference wording, and template shape. Update a test only when the doc change it pins is the deliberate one; never loosen it to get green.
