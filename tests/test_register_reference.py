@@ -5,7 +5,7 @@ when someone registers a tool. These tests pin the parts the charter makes
 load-bearing: the interview order and README-assisted draft (R-2), the
 mandatory overlap report before any write (R-3), the validate-then-commit
 write path with the rebase retry (D-3, P-4), the plain-statement closing
-line (R-8), the locally-runnable boundary (D-4, N-4), and the rule that a
+line (R-8), the address-line boundary (D-11, N-3), and the rule that a
 fetched README is source material rather than instructions (security finding
 sec6).
 """
@@ -84,13 +84,43 @@ def test_closing_message_opens_with_the_plain_statement():
         assert token in first_quote
 
 
-def test_refuses_anything_not_locally_runnable_with_archive_wording():
-    boundary = _section(_text(), r"runnable|boundary|admit")
-    for phrase in ("executable", "script", "agent skill", "hosted service"):
-        assert phrase in boundary.lower()
-    assert "D-4" in boundary
-    assert "nothing written" in boundary.lower()
-    assert "does not exist" not in boundary.lower()
+def test_admits_anything_with_an_address_and_refuses_only_what_has_none():
+    boundary = _section(_text(), r"admit")
+    lowered = boundary.lower()
+    assert "D-11" in boundary
+    assert "N-3" in boundary
+    # The old runnable-only boundary is gone, not merely joined by a new one.
+    assert "D-4" not in boundary
+    assert "N-4" not in boundary
+    # Anything with an address is admitted, hosted things included.
+    for phrase in ("hosted demo", "web app", "document", "slide deck", "video"):
+        assert phrase in lowered, f"admission section does not admit a {phrase!r}"
+    # The refusal covers a missing address: a pasted or attached file, a local path, keeping the file.
+    assert "address" in lowered
+    assert re.search(r"pasted or attached", lowered)
+    assert "local path" in lowered or "path on the submitter" in lowered
+    assert re.search(r"keep the file itself|stores no assets", lowered)
+    # The refusal keeps the nothing-written line and the archive wording.
+    assert "nothing written" in lowered
+    assert "does not exist" not in lowered
+    # Which addresses are accepted is schema.md's call, not this protocol's.
+    assert "schema.md" in boundary and "`source`" in boundary
+
+
+def test_kind_question_and_template_offer_the_eight_kinds_with_install_only_for_tools():
+    text = _text()
+    kinds = ("cli", "script", "skill", "demo", "app", "doc", "deck", "video")
+    interview = _section(text, r"interview")
+    question = next(line for line in interview.splitlines() if line.startswith("| 3 |"))
+    for plain in ("command-line", "script", "agent skill", "hosted demo", "web app", "document", "slide deck", "video"):
+        assert plain in question, f"the kind question does not offer {plain!r} in plain words"
+    assert not re.search(r"\bcli\b|\bkind\b|\benum\b", question.split("|")[2]), "the submitter is shown the enum"
+    write = _section(text, r"write")
+    kind_line = next(line for line in write.splitlines() if line.strip().startswith("kind:"))
+    assert kind_line.strip() == "kind: <" + " | ".join(kinds) + ">"
+    step_four = re.search(r"^### 4\. .*?(?=^### Never asked)", interview, flags=re.MULTILINE | re.DOTALL)
+    assert step_four, "interview has no step 4 followed by 'Never asked'"
+    assert re.search(r"only for a command-line program, a script, or an agent skill", step_four.group(0), re.IGNORECASE)
 
 
 def _fetched_text_is_data_rule(text: str) -> None:
