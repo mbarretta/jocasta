@@ -2298,12 +2298,12 @@
       "reason_code": "contract",
       "location": "CLAUDE.md:106",
       "note": "The 'Structural tests pin the docs' rule lists four test files and omits the fifth added by def-e2e (tests/test_init_connect_reference.py); one-word fix. Raised by a def- task after the 7.65 gate fired, so it rolls to the next plan's intake per protocol.",
-      "status": "open",
+      "status": "converted",
       "deferred_at": "2026-09-06T14:30:32-04:00",
-      "resolved_at": null,
+      "resolved_at": "2026-12-07T17:58:27-05:00",
       "resolution_task_id": "",
-      "resolved_by_plan": "",
-      "reason": ""
+      "resolved_by_plan": "improve-d11-asset-kinds",
+      "reason": "Fixed by a direct CLAUDE.md and AGENTS.md edit at the improve-d11-asset-kinds confirm gate; harness tasks may not write CLAUDE.md."
     },
     {
       "id": "d13",
@@ -2314,11 +2314,11 @@
       "reason_code": "contract",
       "location": "template/.github/workflows/validate.yml:35",
       "note": "validate only reads, yet the shared jocasta OctoSTS identity mints contents+pull_requests write on default-branch pushes; a separate read-only identity/policy would be tighter. AC pinned one policy and one identity; design call for the user (least privilege vs one policy file).",
-      "status": "open",
+      "status": "converted",
       "deferred_at": "2026-09-07T12:34:22-04:00",
-      "resolved_at": null,
-      "resolution_task_id": "",
-      "resolved_by_plan": "",
+      "resolved_at": "2026-12-07T17:58:27-05:00",
+      "resolution_task_id": "3",
+      "resolved_by_plan": "improve-d11-asset-kinds",
       "reason": ""
     },
     {
@@ -2330,12 +2330,12 @@
       "reason_code": "contract",
       "location": "CLAUDE.md:39",
       "note": "template/ layout row still says PLACEHOLDER_TEAM is its only placeholder and lists three thin workflows without the trust policy; stale after task 13 added PLACEHOLDER_REPO and .github/chainguard/jocasta.sts.yaml. One-line fix, same file as d12.",
-      "status": "open",
+      "status": "converted",
       "deferred_at": "2026-09-07T12:34:22-04:00",
-      "resolved_at": null,
+      "resolved_at": "2026-12-07T17:58:27-05:00",
       "resolution_task_id": "",
-      "resolved_by_plan": "",
-      "reason": ""
+      "resolved_by_plan": "improve-d11-asset-kinds",
+      "reason": "Fixed by a direct CLAUDE.md and AGENTS.md edit at the improve-d11-asset-kinds confirm gate; harness tasks may not write CLAUDE.md."
     }
   ],
   "gap_notes": [],
