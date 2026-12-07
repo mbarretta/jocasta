@@ -1,36 +1,23 @@
 ---
-charter_version: "1.1"
+charter_version: "2.0"
 project: jocasta
 created: 2026-09-04
-last_amended: 2026-09-07
+last_amended: 2026-12-07
 ---
 
 # jocasta — Project Charter
 
 ## North Star
 
-Jocasta is the archive of a team's tools: describe what you need in your own words and
-she tells you what already answers to it, who owns it, and whether it is still alive.
-She is a GitHub repo and an agent skill, nothing more — the repo is the whole archive,
-and the skill is how people submit, search, and retire entries without ever learning its
-schema. Registering a tool must stay cheaper than mentioning it in Slack, because an
-archive people skip becomes an archive that lies. And the archive is never confused with
-the world: if a thing is not in the records, that is a fact about the records.
+Jocasta is the archive of a team's assets: describe what you need in your own words and she tells you what already answers to it — a tool, a demo, a deck, a doc — who owns it, and whether it is still alive. She is a registry, never a store: every entry points to something that lives elsewhere at a URL or URI, and the archive keeps only what it takes to find that thing and keep the record honest. She is a GitHub repo and an agent skill, nothing more — the repo is the whole archive, and the skill is how people submit, search, and retire entries without ever learning its schema. Registering something must stay cheaper than mentioning it in Slack, because an archive people skip becomes an archive that lies. And the archive is never confused with the world: if a thing is not in the records, that is a fact about the records.
 
 ## Motivation
 
-I have built this once before and it did not stick, but the problem did not go away:
-people on the team build good tools, and nobody finds them at the moment they would
-help. The sharing happens in channel scrollback that is gone in a week, so a tool is
-discoverable only by whoever was reading that day. Duplicated effort is the visible cost
-— two people building the same thing months apart, each certain nothing existed — but
-the real problem is that "is there already something for this?" has no answerable form.
+I have built this once before and it did not stick, but the problem did not go away: people on the team build good tools, and nobody finds them at the moment they would help. The sharing happens in channel scrollback that is gone in a week, so a tool is discoverable only by whoever was reading that day. Duplicated effort is the visible cost — two people building the same thing months apart, each certain nothing existed — but the real problem is that "is there already something for this?" has no answerable form.
 
 ## Users & Use Cases
 
-Primary user: an engineer on a team that builds its own tools, at the moment they have a
-need — not the person maintaining the registry. Any team can run an instance; the first
-one will be my SA team at ClickHouse.
+Primary user: an engineer on a team that builds its own tools, at the moment they have a need — not the person maintaining the registry. Any team can run an instance; the first one will be my SA team at ClickHouse.
 
 - **U-1** (active): Describe a need in prose and learn whether a tool already exists, before writing any code.
 - **U-2** (active): Register a tool in one guided pass, without reading a schema, and hear up front if it overlaps something already registered.
@@ -53,8 +40,8 @@ one will be my SA team at ClickHouse.
 
 - **N-1** (active): No server, database, or hosted service — the GitHub repo is the entire backend. If it cannot be done with git and the GitHub API, it does not happen.
 - **N-2** (active): No web UI, dashboard, or generated catalog site. The interfaces are the skill and the repo itself.
-- **N-3** (active): No hosting, mirroring, vendoring, building, or running of registered tools. Metadata only.
-- **N-4** (active): No entries for things that are not locally runnable — no hosted services, SaaS products, or documentation links (boundary defined by D-4).
+- **N-3** (active): No hosting, storing, mirroring, vendoring, building, or running of registered assets. An entry is metadata and a pointer, never the thing itself.
+- **N-4** (retired → D-11): ~~No entries for things that are not locally runnable — no hosted services, SaaS products, or documentation links (boundary defined by D-4).~~
 - **N-5** (active): No identity or permission system of its own. GitHub accounts are the identity; GitHub permissions are the authorization.
 - **N-6** (active): No single org's assumptions in the public machinery — the reusable half never learns anything about ClickHouse.
 - **N-7** (active): No consumer's schema in the archive. Entries describe the tool; anything a consumer needs that the tool itself does not have is that consumer's problem (boundary defined by D-6).
@@ -66,7 +53,7 @@ one will be my SA team at ClickHouse.
 - **P-3** (active): The repo is the API — human-readable files a person can grep, hand-edit, and review as a diff. Every behavior must survive that.
 - **P-4** (active): Model judgment advises; mechanism gates. Search and overlap evaluation are the model's job; validation, permissions, and merges are deterministic.
 - **P-5** (active): Contested changes leave a reviewable artifact. Touching an entry you do not own is never silent.
-- **P-6** (active): The registry describes tools; it never owns them. Authority over a tool stays in the tool's own repo.
+- **P-6** (active): The registry describes assets; it never owns or stores them. Authority over an asset stays wherever the asset lives.
 
 ## Decision Log
 
@@ -88,7 +75,7 @@ one will be my SA team at ClickHouse.
 - **Tradeoff accepted:** Two write paths to build and explain, and a poor-but-uncontested entry can land unreviewed.
 - **Affects:** R-2, R-5, R-6, P-5.
 
-### D-4 — Locally runnable tools only (2026-09-04, active)
+### D-4 — Locally runnable tools only (2026-09-04, superseded → D-11)
 - **Decision:** An entry must be something a person can run on their own machine — an executable, a script, or an agent skill.
 - **Rejected:** Cataloging anything useful (the registry becomes a bookmark list and "can I run this?" stops being answerable); executables only (excludes agent skills, which is where much of the team's new work is).
 - **Tradeoff accepted:** Genuinely useful internal tools that happen to be web apps have no home here.
@@ -130,11 +117,18 @@ one will be my SA team at ClickHouse.
 - **Tradeoff accepted:** `init` touches one repository setting beyond the workflow files; OctoSTS is a third-party App a team installs once; with only the workflow token, PRs the sweep opens do not trigger `pull_request` workflows until a human pushes to them.
 - **Affects:** R-5, R-9, N-5, P-4.
 
+### D-11 — Re-founding: a registry of anything with an address, not only tools you run (2026-12-07, active)
+- **Decision:** An entry may be any asset with a URL or URI — a tool, a hosted demo, a web app, a doc, a deck, a video — and Jocasta never stores the asset itself. Old star: "the archive of a team's tools", bounded by D-4 to what a person runs locally; new star: the archive of a team's assets, a registry of pointers. The line is storage, not runnability. "Tool" in U-1, U-2, U-3, R-1, R-8, and P-2 now reads as any registered asset, and `kind` stops being the admission gate and becomes a label for what the reader will get.
+- **Rejected:** Keeping D-4 (hosted demos and internal web apps stay homeless, the cost D-4 itself accepted); admitting hosted tools but not documents (a judgment call at the door, where an address is a mechanical line); storing assets in the registry repo (breaks N-3 and P-6 and turns the archive into a file store).
+- **Tradeoff accepted:** The archive can slide toward the bookmark list D-4 feared, so ownership, liveness, and deprecation now carry the whole difference. Many addresses cannot be checked for reachability (T-4). T-1's ~200-entry limit is in reach from the start for an instance that imports an existing catalog.
+- **Affects:** North Star, N-3, N-4 (retired), P-6, R-5, R-6, D-4 (superseded), T-1, T-4.
+
 ## Open Tensions
 
 - **T-1** (open): R-1's search quality against D-2's no-index constraint. Prose search over a fetched snapshot is fine at team scale and breaks at org scale. Revisit past roughly 200 entries, or when a search stops feeling instant.
 - ~~**T-2**~~ (resolved by D-8): R-7's adoption signal is telemetry, recorded in a repo everyone can read, about an archive whose selling point is honesty. What gets recorded, by whom, and whether it is per-person or aggregate is unresolved.
 - **T-3** (open): N-6 versus reality — every real requirement will arrive from the ClickHouse instance, and the pull to encode its habits in the public machinery is constant.
+- **T-4** (open): D-11's any-address scope against R-6's reachable-source gate and R-5's stale-source route. Auth-gated documents and non-HTTP URIs cannot be checked from a workflow, so either they skip the check and can rot unseen (against P-1), or they fail it and cannot be registered.
 
 ## Revision History
 
@@ -142,3 +136,4 @@ one will be my SA team at ClickHouse.
 |---|---|---|
 | 1.0 | 2026-09-04 | Founded (greenfield init). |
 | 1.1 | 2026-09-07 | Added D-8, D-9, D-10; resolved T-2 (reconcile feat-jocasta-v1; D-10 revised with the user toward short-lived credentials). |
+| 2.0 | 2026-12-07 | Re-founding (D-11): any asset with a URL or URI may be registered; D-4 superseded, N-4 retired, N-3 and P-6 sharpened, T-4 opened. |
