@@ -1,6 +1,6 @@
 # Tool registry
 
-This repository is the archive of this team's tools. Every file under `entries/` describes one thing a person can run on their own machine: a command-line tool, a script, or an agent skill. Each entry names the tool, who owns it, where its source lives, and whether it is still active, followed by a prose description written so that someone with a need, not a name, can find it. `adoption.yaml` records who uses what. There is nothing else: no server, no site, no database. The repo is the registry, and it is read and written through the jocasta skill and ordinary git.
+This repository is the archive of this team's assets. Every file under `entries/` points to one thing that has an address: a command-line tool, a script, an agent skill, a hosted demo, a web app, a document, a slide deck, or a video. The archive keeps the pointer and never the thing itself. Each entry names the asset, who owns it, where its source lives, and whether it is still active, followed by a prose description written so that someone with a need, not a name, can find it. `adoption.yaml` records who uses what. There is nothing else: no server, no site, no database. The repo is the registry, and it is read and written through the jocasta skill and ordinary git.
 
 ## Search before you build
 

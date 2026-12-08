@@ -50,11 +50,11 @@ When nothing fits, the answer is that what you describe does not appear in the a
 
 ## Register a tool
 
-Say "register a tool" (or "I built a thing") and give the URL. The skill reads the repo's README to draft a description in the words someone with the need would use, proposes a name and a kind (command-line tool, script, or agent skill), lifts a one-line install command if the README has one, and asks you to confirm. You are never shown YAML or asked for a field by its schema name.
+Say "register a tool" (or "I built a thing") and give the URL. The skill reads the repo's README to draft a description in the words someone with the need would use, proposes a name and a kind (command-line tool, script, agent skill, hosted demo, web app, document, slide deck, or video), lifts a one-line install command if it is a tool and the README has one, and asks you to confirm. You are never shown YAML or asked for a field by its schema name.
 
 Before anything is written, the skill compares your draft against every existing entry and reports what overlaps, with owner and adopter count, and asks whether to continue, adopt the existing tool instead, or stop. The report is made even when the answer is that nothing overlaps. Then it writes `entries/<name>.md`, runs the validator (schema, reachable source, unique name, owner present), and commits directly to the registry's default branch as `register <name>` with you as the owner. The response opens with the file, commit, and repo before any other text.
 
-Only things a person can run on their own machine are admitted: an executable, a script, or an agent skill. Hosted services and documentation pages are declined without anything being written.
+Anything with an address is admitted: a tool, a hosted demo, a web app, a document, a slide deck, a video. The archive keeps the pointer and never the thing itself, so a file with no address (pasted into the conversation, attached, or a path on your own machine) is declined without anything being written.
 
 ## Retire a tool
 
