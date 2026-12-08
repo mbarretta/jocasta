@@ -31,6 +31,10 @@ PERMISSIONS_CALL = (
 # Charter D-10: the App a team installs once to mint minutes-lived tokens.
 OCTO_STS_APP = "https://github.com/apps/octo-sts"
 STS_POLICY = ".github/chainguard/jocasta.sts.yaml"
+# Charter D-12, deferral d13: validate's own read-only policy, which carries
+# PLACEHOLDER_REPO too.
+STS_VALIDATE_POLICY = ".github/chainguard/jocasta-validate.sts.yaml"
+STS_POLICIES = (STS_POLICY, STS_VALIDATE_POLICY)
 # The standing credential D-10 rejects; assembled so this file is not a hit.
 RETIRED_SECRET = "JOCASTA_" + "TOKEN"
 
@@ -89,7 +93,9 @@ def test_init_substitutes_and_grep_checks_both_placeholders():
     steps = _numbered_steps(_section(_text(), r"`init "))
     (body,) = [b for _, title, b in steps if title.lower().startswith("replace the placeholders")]
     assert "PLACEHOLDER_TEAM" in body and "`jocasta.yaml`" in body, body
-    assert "PLACEHOLDER_REPO" in body and f"`{STS_POLICY}`" in body, body
+    assert "PLACEHOLDER_REPO" in body, body
+    for policy in STS_POLICIES:
+        assert f"`{policy}`" in body, f"the substitution step does not name {policy}"
     assert "<org>/<name>" in body, body
     # One grep covers both markers, so neither can leak into the initial commit.
     assert re.search(r"grep -rn PLACEHOLDER_ <workdir>", body), body
@@ -110,6 +116,9 @@ def test_what_init_does_not_do_describes_the_short_lived_token_model():
     assert "`GITHUB_TOKEN` is enough" not in paragraph, paragraph
     assert "OctoSTS" in paragraph and "admin" in paragraph, paragraph
     assert "short-lived" in paragraph or "minutes" in paragraph, paragraph
+    # Each workflow's policy is named with what it grants (charter D-12).
+    assert re.search(r"`jocasta-validate\.sts\.yaml`[^.]*`validate`[^.]*read", paragraph), paragraph
+    assert re.search(r"`jocasta\.sts\.yaml`[^.]*`stale-sweep`[^.]*write", paragraph), paragraph
     # A PAT is discouraged, not documented as a route.
     assert re.search(r"personal access token", paragraph), paragraph
     assert RETIRED_SECRET not in paragraph

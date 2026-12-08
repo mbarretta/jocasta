@@ -25,18 +25,19 @@ jobs:
           # Full history: the validator diffs against the base ref below.
           fetch-depth: 0
       # Exchange this run's identity for a GitHub App token that lives for
-      # minutes, under the trust policy in .github/chainguard/jocasta.sts.yaml.
-      # The policy admits runs on the default branch only, so on a pull
-      # request, and whenever the OctoSTS App is not installed on this
-      # repository, the step fails softly, its output is empty, and the
-      # validator runs on the per-job github.token as before, which can read
-      # only this repository.
+      # minutes, under the read-only trust policy in
+      # .github/chainguard/jocasta-validate.sts.yaml (contents read; only the
+      # stale sweep's jocasta.sts.yaml can write). The policy admits runs on
+      # the default branch only, so on a pull request, and whenever the
+      # OctoSTS App is not installed on this repository, the step fails
+      # softly, its output is empty, and the validator runs on the per-job
+      # github.token as before, which can read only this repository.
       - uses: octo-sts/action@f603d3be9d8dd9871a265776e625a27b00effe05 # v1.1.1
         id: octo-sts
         continue-on-error: true
         with:
           scope: ${{ github.repository }}
-          identity: jocasta
+          identity: jocasta-validate
       - uses: mbarretta/jocasta/.github/actions/validate@v1
         with:
           actor: ${{ github.actor }}

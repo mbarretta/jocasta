@@ -51,6 +51,16 @@ FORBIDDEN_ORG_NAMES = ("click" + "house",)
 STS_ACTION = "octo-sts/action"
 STS_IDENTITY = "jocasta"
 STS_POLICY = TEMPLATE / ".github" / "chainguard" / f"{STS_IDENTITY}.sts.yaml"
+# Charter D-12, deferral d13: the validator only reads, so it asks for its own
+# identity, whose policy grants read-only contents; the sweep keeps the write
+# policy above. Upstream reads identity X from .github/chainguard/X.sts.yaml.
+STS_VALIDATE_IDENTITY = "jocasta-validate"
+STS_VALIDATE_POLICY = TEMPLATE / ".github" / "chainguard" / f"{STS_VALIDATE_IDENTITY}.sts.yaml"
+STS_POLICIES = (STS_POLICY, STS_VALIDATE_POLICY)
+STS_SCHEMA_HEADER = (
+    "# yaml-language-server: $schema=https://raw.githubusercontent.com/"
+    "octo-sts/app/refs/heads/main/pkg/octosts/octosts.TrustPolicy.json"
+)
 STS_STEP_ID = "octo-sts"
 # Every instance workflow that asks for an elevated token falls back to the
 # per-job token when the exchange fails (App not installed, branch renamed).
@@ -63,6 +73,7 @@ EXPECTED_YAML = [
     TEMPLATE / "jocasta.yaml",
     TEMPLATE / "adoption.yaml",
     STS_POLICY,
+    STS_VALIDATE_POLICY,
     TEMPLATE_WORKFLOWS / "validate.yml",
     TEMPLATE_WORKFLOWS / "consensus-merge.yml",
     TEMPLATE_WORKFLOWS / "stale-sweep.yml",
@@ -175,6 +186,15 @@ def test_template_readme_explains_the_registry_the_plugin_and_the_rule():
     assert "plugin" in readme and f"github.com/{MACHINERY}" in readme
 
 
+@pytest.mark.parametrize("readme", [TEMPLATE / "README.md", REPO_ROOT / "README.md"], ids=rel)
+def test_readmes_say_which_workflow_uses_which_trust_policy(readme):
+    # Charter D-12, deferral d13: validate reads under its own policy and the
+    # sweep writes under the other, and a reader is told which is which.
+    text = readme.read_text()
+    assert re.search(r"`jocasta-validate\.sts\.yaml`[^.]*`validate`[^.]*read", text), text
+    assert re.search(r"`jocasta\.sts\.yaml`[^.]*`stale-sweep`[^.]*write", text), text
+
+
 def test_the_team_and_repo_placeholders_are_the_only_placeholders():
     hits = {
         m for text in text_under(TEMPLATE).values() for m in re.findall(r"PLACEHOLDER_\w+", text)
@@ -183,27 +203,32 @@ def test_the_team_and_repo_placeholders_are_the_only_placeholders():
 
 
 @pytest.mark.parametrize(
-    "marker, expected_line",
+    "marker, expected",
     [
-        ("PLACEHOLDER_TEAM", "team: PLACEHOLDER_TEAM"),
-        ("PLACEHOLDER_REPO", "subject: repo:PLACEHOLDER_REPO:ref:refs/heads/main"),
+        ("PLACEHOLDER_TEAM", {rel(TEMPLATE / "jocasta.yaml"): ["team: PLACEHOLDER_TEAM"]}),
+        (
+            "PLACEHOLDER_REPO",
+            {
+                rel(policy): ["subject: repo:PLACEHOLDER_REPO:ref:refs/heads/main"]
+                for policy in STS_POLICIES
+            },
+        ),
     ],
 )
-def test_each_placeholder_appears_once_so_init_can_replace_it_literally(marker, expected_line):
+def test_each_placeholder_appears_once_per_file_so_init_can_replace_it_literally(marker, expected):
     # D2 (docs/e2e-report.md): init substitutes each marker literally and then
     # greps the checkout for leftovers, so a second occurrence anywhere in the
     # template (the header comment once named it) is either rewritten into
-    # nonsense or fails init's own check.
-    lines = [
-        line
-        for text in text_under(TEMPLATE).values()
-        for line in text.splitlines()
-        if marker in line
-    ]
-    assert lines == [expected_line]
+    # nonsense or fails init's own check. PLACEHOLDER_REPO appears once in
+    # each trust policy and nowhere else.
+    found = {
+        path: [line for line in text.splitlines() if marker in line]
+        for path, text in text_under(TEMPLATE).items()
+    }
+    assert {path: lines for path, lines in found.items() if lines} == expected
 
 
-# --- OctoSTS trust policy (charter D-10) ---------------------------------
+# --- OctoSTS trust policies (charter D-10, D-12) -------------------------
 
 
 def test_trust_policy_binds_the_instance_default_branch_to_exactly_two_write_permissions():
@@ -220,28 +245,63 @@ def test_trust_policy_binds_the_instance_default_branch_to_exactly_two_write_per
     assert policy["permissions"] == {"contents": "write", "pull_requests": "write"}
 
 
-def sts_step(workflow: dict) -> dict:
+def test_validate_trust_policy_grants_read_only_contents_under_the_same_subject():
+    # Charter D-12, deferral d13: the validator never writes, so its identity
+    # gets `contents: read` on the instance repo and nothing else, admitted by
+    # exactly the issuer and default-branch subject the sweep's policy uses.
+    policy = load(STS_VALIDATE_POLICY)
+    sweep = load(STS_POLICY)
+    assert set(policy) == {"issuer", "subject", "permissions"}
+    assert policy["issuer"] == sweep["issuer"] == "https://token.actions.githubusercontent.com"
+    assert policy["subject"] == sweep["subject"] == "repo:PLACEHOLDER_REPO:ref:refs/heads/main"
+    assert policy["permissions"] == {"contents": "read"}
+
+
+@pytest.mark.parametrize("policy", STS_POLICIES, ids=rel)
+def test_each_trust_policy_opens_with_the_upstream_schema_header(policy):
+    assert policy.read_text().splitlines()[0] == STS_SCHEMA_HEADER
+
+
+def test_validate_trust_policy_records_the_upstream_commit_it_was_checked_against():
+    # The filename-is-the-identity rule and the `read` permission value are
+    # claims about octo-sts/app, so the header pins the commit they were read
+    # at and the files that say so.
+    header = "\n".join(
+        line for line in STS_VALIDATE_POLICY.read_text().splitlines() if line.startswith("#")
+    )
+    assert re.search(r"octo-sts/app/tree/[0-9a-f]{40}\b", header), header
+    for upstream in ("README.md", "pkg/octosts/octosts.go", "pkg/octosts/octosts.TrustPolicy.json"):
+        assert upstream in header, f"header does not cite {upstream}"
+
+
+def sts_step(workflow: dict, identity: str) -> dict:
     step = uses_step(workflow, f"{STS_ACTION}@")
     assert step["id"] == STS_STEP_ID
     # ac5: without the App installed the exchange fails and the workflow must
     # still succeed on the per-job token.
     assert step["continue-on-error"] is True
-    assert step["with"] == {"scope": "${{ github.repository }}", "identity": STS_IDENTITY}
+    assert step["with"] == {"scope": "${{ github.repository }}", "identity": identity}
     return step
 
 
-@pytest.mark.parametrize("name", ["validate", "stale-sweep"])
-def test_elevated_workflows_exchange_their_identity_and_fall_back_to_the_workflow_token(name):
+@pytest.mark.parametrize(
+    "name, identity",
+    # validate asks for the read-only identity, the sweep for the write one.
+    [("validate", STS_VALIDATE_IDENTITY), ("stale-sweep", STS_IDENTITY)],
+)
+def test_elevated_workflows_exchange_their_identity_and_fall_back_to_the_workflow_token(name, identity):
     wf = load(TEMPLATE_WORKFLOWS / f"{name}.yml")
     assert wf["permissions"]["id-token"] == "write", "the OIDC exchange needs id-token: write"
     all_steps = steps(wf)
-    sts = sts_step(wf)
+    sts = sts_step(wf, identity)
     action = uses_step(wf, f"{MACHINERY}/.github/actions/{name}@")
     assert all_steps.index(sts) < all_steps.index(action)
     assert action["with"]["token"] == STS_TOKEN_EXPR
     # The fallback is documented where the next reader will look.
     text = (TEMPLATE_WORKFLOWS / f"{name}.yml").read_text()
     assert "github.token" in text and re.search(r"App.*?installed", text, re.DOTALL), text
+    # So is the policy the identity reads.
+    assert f".github/chainguard/{identity}.sts.yaml" in text, text
 
 
 def test_consensus_merge_does_not_exchange_tokens():

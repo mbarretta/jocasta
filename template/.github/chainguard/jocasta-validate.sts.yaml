@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/octo-sts/app/refs/heads/main/pkg/octosts/octosts.TrustPolicy.json
+#
+# OctoSTS trust policy (https://github.com/octo-sts/app) for the validate
+# workflow, which asks for it as `identity: jocasta-validate`. It lets this
+# repository's own workflows, running on the default branch, exchange their
+# GitHub Actions identity for a GitHub App token that lives for minutes and
+# can read this repository and nothing else. The validator never writes, so
+# it gets no write permission; the stale sweep, which opens pull requests,
+# asks for jocasta.sts.yaml beside this file instead. `init` replaces the
+# placeholder in `subject` with this repository's owner/name. Nothing is
+# minted unless the OctoSTS App (https://github.com/apps/octo-sts) is
+# installed on this repository; without it the workflow keeps using its own
+# per-job token. If the default branch is ever renamed, update `subject` too,
+# or the exchange fails softly and the workflow falls back the same way.
+#
+# Checked against upstream at
+# https://github.com/octo-sts/app/tree/230a1d356f2c5a95364b84cd9119095de2a82b52
+# - README.md, "The Trust Policy" (line 76): policies are checked into
+#   .github/chainguard/{name}.sts.yaml, and `contents: read` is its example.
+# - pkg/octosts/octosts.go (line 1642): the policy read is
+#   path.Join(policyDirectory(), identity+".sts.yaml"), so the identity is
+#   this file's name without the suffix.
+# - pkg/octosts/org_trusted_issuers_store.go (line 31): DefaultPolicyDir is
+#   ".github/chainguard".
+# - pkg/octosts/octosts.TrustPolicy.json: a permission's value is one of
+#   read, write, admin.
+issuer: https://token.actions.githubusercontent.com
+subject: repo:PLACEHOLDER_REPO:ref:refs/heads/main
+
+permissions:
+  contents: read
