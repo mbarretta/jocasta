@@ -431,7 +431,7 @@
     {
       "id": "sec-sec1",
       "title": "Bind each OctoSTS trust policy to its own workflow and switch both to GitHub's immutable subject (security sec1; charter D-10, D-12)",
-      "status": "in_progress",
+      "status": "complete",
       "depends_on": [],
       "origin": "remediation",
       "kind": "fix",
@@ -478,13 +478,111 @@
         }
       ],
       "notes": "Remediation for security finding sec1, extended at user triage with the pre-existing immutable-subject defect the auditor reported. GitHub's docs do not say whether immutable subjects change job_workflow_ref; upstream's README example for caller_repository uses the name-based form, so job_workflow_ref stays name-based. A real token exchange cannot be observed in this repo, because the sandbox is gone and the App is not installed, so the evidence is docs plus tests. The template's placeholder names may change; CLAUDE.md's template row names PLACEHOLDER_REPO and is updated outside the harness at cycle end.",
-      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-d11-task-sec-sec1",
-      "branch": "harness/improve-d11-asset-kinds/task-sec-sec1"
+      "worktree": "",
+      "branch": "",
+      "verdicts": [
+        {
+          "overall": "PASS",
+          "verification": "PASS",
+          "criteria": "PASS",
+          "criteria_critical": "PASS",
+          "constraints": "PASS",
+          "quality": "PASS",
+          "no_placeholders": "PASS",
+          "no_test_weakening": "PASS",
+          "issues": [
+            "(style, non-blocking) skills/jocasta/references/init-connect.md: the rewrite of step 5 removed the blank line before step 6, so the two list items now sit adjacent. Markdown rendering is unaffected."
+          ],
+          "notes": "In both OctoSTS trust policies, GitHub's immutable subject replaces the name-only subject, and each policy is bound to its own workflow through a regex-escaped job_workflow_ref. ac1: both headers cite octo-sts/app 230a1d3. The cited README lines were checked at that SHA: 74, 99-113, 132-152 and 217. Both headers also cite the GitHub OIDC reference for the July 15, 2026 default. ac2: job_workflow_ref is single-quoted with every fixed dot escaped; issuer and permissions are unchanged. ac3: init-connect.md step 5 reads the owner login, owner ID, repo name and repo ID from gh api repos/<org>/<name>, and the closing grep check stays. ac4: the prose matches the mechanism in both workflows, both READMEs, init-connect.md and both maintenance notes, and the fallback is unchanged. ac5: re.fullmatch accepts the policy's own ref and rejects the other workflow, dot-lookalikes, other branches and padding. The parsed pattern is pinned to exactly one backslash per dot, and the once-per-file placeholder test covers the new markers. ac6: 409 passed and the template validates clean. no_test_weakening: one existing test dropped its PLACEHOLDER_REPO asserts, which pinned the removed placeholder; new tests assert the replacement markers. Nothing was skipped or loosened.",
+          "timestamp": "2026-12-08T11:26:36-05:00"
+        }
+      ],
+      "drift": {
+        "predicted": 9,
+        "touched": 9,
+        "unpredicted": 0,
+        "ratio": 0,
+        "recorded_at": "2026-12-08T11:26:36-05:00"
+      },
+      "self_review": {
+        "applied": 1,
+        "deferred": 0,
+        "rejected": 0,
+        "recorded_at": "2026-12-08T11:26:37-05:00"
+      },
+      "dispatches": [
+        {
+          "agent_id": "ac6fcf4899c186e2c",
+          "parent_agent_id": null,
+          "agent_type": "mab-harness:harness-task-runner",
+          "role": "task_runner",
+          "spawn_depth": 1,
+          "attempt": null,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 8,
+          "input_tokens": 22,
+          "output_tokens": 7832,
+          "cache_read_tokens": 252085,
+          "cache_creation_tokens": 46837,
+          "tool_uses": 6,
+          "started_at": "2026-12-08T16:20:38.848Z",
+          "ended_at": "2026-12-08T16:25:24.868Z",
+          "duration_ms": 286020,
+          "source": "transcript",
+          "recorded_at": "2026-12-08T11:26:37-05:00"
+        },
+        {
+          "agent_id": "a6fb7464829072e2f",
+          "parent_agent_id": "ac6fcf4899c186e2c",
+          "agent_type": "mab-harness:harness-implementer",
+          "role": "implementer",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 23,
+          "input_tokens": 48,
+          "output_tokens": 21356,
+          "cache_read_tokens": 1588593,
+          "cache_creation_tokens": 93487,
+          "tool_uses": 25,
+          "started_at": "2026-12-08T16:20:52.685Z",
+          "ended_at": "2026-12-08T16:24:19.531Z",
+          "duration_ms": 206846,
+          "source": "transcript",
+          "recorded_at": "2026-12-08T11:26:37-05:00"
+        },
+        {
+          "agent_id": "af2c1016c5ea2fd88",
+          "parent_agent_id": "ac6fcf4899c186e2c",
+          "agent_type": "mab-harness:harness-evaluator",
+          "role": "evaluator",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 5,
+          "input_tokens": 10,
+          "output_tokens": 3362,
+          "cache_read_tokens": 148358,
+          "cache_creation_tokens": 46366,
+          "tool_uses": 8,
+          "started_at": "2026-12-08T16:24:24.780Z",
+          "ended_at": "2026-12-08T16:25:05.033Z",
+          "duration_ms": 40253,
+          "source": "transcript",
+          "recorded_at": "2026-12-08T11:26:37-05:00"
+        }
+      ]
     },
     {
       "id": "sec-sec2",
       "title": "Refuse credential-bearing addresses and never widen sharing to pass the source check in register.md (security sec2; charter D-11, T-4)",
-      "status": "in_progress",
+      "status": "complete",
       "depends_on": [],
       "origin": "remediation",
       "kind": "fix",
@@ -519,16 +617,114 @@
         }
       ],
       "notes": "Remediation for security finding sec2. Prose and tests only, as the user chose at triage; a validator rule that rejects credential-bearing URLs (charter P-4) would be a separate decision.",
-      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-d11-task-sec-sec2",
-      "branch": "harness/improve-d11-asset-kinds/task-sec-sec2"
+      "worktree": "",
+      "branch": "",
+      "verdicts": [
+        {
+          "overall": "PASS",
+          "verification": "PASS",
+          "criteria": "PASS",
+          "criteria_critical": "PASS",
+          "constraints": "PASS",
+          "quality": "PASS",
+          "no_placeholders": "PASS",
+          "no_test_weakening": "PASS",
+          "issues": [
+            "(none)"
+          ],
+          "notes": "register.md now checks the address for credentials before any fetch, draft or normalization. It states a never-widen-sharing rule in both the source step and the path for a validator failure. A right address behind a login gets a T-4-citing \"cannot record yet\" refusal, which replaces the old steer toward hosting the asset more openly. Two new tests pin all of it. The existing tests are untouched, and the full suite and the template validation both pass. Only prose and tests changed, so source checking behaviour is unchanged.",
+          "timestamp": "2026-12-08T11:23:27-05:00"
+        }
+      ],
+      "drift": {
+        "predicted": 2,
+        "touched": 2,
+        "unpredicted": 0,
+        "ratio": 0,
+        "recorded_at": "2026-12-08T11:23:28-05:00"
+      },
+      "self_review": {
+        "applied": 0,
+        "deferred": 0,
+        "rejected": 0,
+        "recorded_at": "2026-12-08T11:23:28-05:00"
+      },
+      "dispatches": [
+        {
+          "agent_id": "a49cf2452a418d231",
+          "parent_agent_id": null,
+          "agent_type": "mab-harness:harness-task-runner",
+          "role": "task_runner",
+          "spawn_depth": 1,
+          "attempt": null,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 8,
+          "input_tokens": 22,
+          "output_tokens": 4735,
+          "cache_read_tokens": 252350,
+          "cache_creation_tokens": 44189,
+          "tool_uses": 6,
+          "started_at": "2026-12-08T16:20:38.858Z",
+          "ended_at": "2026-12-08T16:23:00.626Z",
+          "duration_ms": 141768,
+          "source": "transcript",
+          "recorded_at": "2026-12-08T11:23:29-05:00"
+        },
+        {
+          "agent_id": "aa7f02bc6fa0ff42c",
+          "parent_agent_id": "a49cf2452a418d231",
+          "agent_type": "mab-harness:harness-implementer",
+          "role": "implementer",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 9,
+          "input_tokens": 20,
+          "output_tokens": 6936,
+          "cache_read_tokens": 429002,
+          "cache_creation_tokens": 66425,
+          "tool_uses": 11,
+          "started_at": "2026-12-08T16:20:52.653Z",
+          "ended_at": "2026-12-08T16:22:14.573Z",
+          "duration_ms": 81920,
+          "source": "transcript",
+          "recorded_at": "2026-12-08T11:23:29-05:00"
+        },
+        {
+          "agent_id": "a71a1bbb4dbee8546",
+          "parent_agent_id": "a49cf2452a418d231",
+          "agent_type": "mab-harness:harness-evaluator",
+          "role": "evaluator",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 3,
+          "input_tokens": 6,
+          "output_tokens": 2232,
+          "cache_read_tokens": 50147,
+          "cache_creation_tokens": 35144,
+          "tool_uses": 4,
+          "started_at": "2026-12-08T16:22:19.941Z",
+          "ended_at": "2026-12-08T16:22:52.137Z",
+          "duration_ms": 32196,
+          "source": "transcript",
+          "recorded_at": "2026-12-08T11:23:29-05:00"
+        }
+      ]
     }
   ],
   "security_findings": [
     {
-      "status": "remediation-pending",
+      "status": "remediated",
       "justification": "",
       "remediation_task_id": "sec-sec1",
-      "remediated_at": null,
+      "remediated_at": "2026-12-08T17:14:16-05:00",
       "discovered_at": "2026-12-07T22:21:12-05:00",
       "id": "sec1",
       "severity": "low",
@@ -540,10 +736,10 @@
       "confidence": "high"
     },
     {
-      "status": "remediation-pending",
+      "status": "remediated",
       "justification": "",
       "remediation_task_id": "sec-sec2",
-      "remediated_at": null,
+      "remediated_at": "2026-12-08T17:14:19-05:00",
       "discovered_at": "2026-12-07T22:21:12-05:00",
       "id": "sec2",
       "severity": "low",
@@ -618,6 +814,18 @@
     {
       "timestamp": "2026-12-08T11:20:07-05:00",
       "note": "Dispatched task sec-sec2 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-d11-task-sec-sec2"
+    },
+    {
+      "timestamp": "2026-12-08T11:23:29-05:00",
+      "note": "[sec-sec2 attempt 1] Added a credential check that runs before any fetch and a never-widen-sharing rule to register.md. A login-gated source is treated as a \"cannot record yet\" case citing T-4, which stays open. Two pinning tests added. TASKREPORT validated; PASS on the first attempt (bd46ac4)."
+    },
+    {
+      "timestamp": "2026-12-08T11:26:37-05:00",
+      "note": "[sec-sec1 attempt 1] Both trust policies now use the immutable subject (five placeholders, filled from gh api repos/<org>/<name>), plus a single-quoted claim_pattern.job_workflow_ref bound to each policy's own workflow on main. The re.fullmatch tests include dot-lookalikes. TASKREPORT validated; PASS on the first attempt (1777fb6), with one non-blocking style nit (a blank line dropped in init-connect.md). PLACEHOLDER_REPO is gone, so CLAUDE.md and AGENTS.md need updating outside the harness."
+    },
+    {
+      "timestamp": "2026-12-08T17:14:20-05:00",
+      "note": "Charter amended to v2.2 (D-13; T-4 resolved, T-5 opened) at the user's approval, ahead of a follow-up plan for auth_required. Wave 3 consolidated: sec-sec1 and sec-sec2 merged into main (cdc813b, c3d32f9); post-merge suite 411 passed, template validates clean; sec1 and sec2 remediated. CLAUDE.md and AGENTS.md template row updated outside the harness for the new trust-policy placeholders, with the user's approval."
     }
   ],
   "plan_review_state": {

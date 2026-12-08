@@ -8,13 +8,13 @@
       "parallelism": "auto",
       "autonomy": "interactive",
       "tasks_total": 5,
-      "tasks_complete": 3,
+      "tasks_complete": 5,
       "wave_state": "idle",
       "current_wave": null,
       "wave_tasks_in_flight": [],
       "paused_reason": "",
       "deferred_open": 0,
-      "updated": "2026-12-08T11:20:07-05:00",
+      "updated": "2026-12-08T17:14:20-05:00",
       "path": "/Users/michael.barretta/workspace/github/mbarretta/jocasta/.claude/plans/improve-d11-asset-kinds.json"
     },
     {
