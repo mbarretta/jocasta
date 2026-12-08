@@ -427,9 +427,134 @@
           "recorded_at": "2026-12-07T22:12:30-05:00"
         }
       ]
+    },
+    {
+      "id": "sec-sec1",
+      "title": "Bind each OctoSTS trust policy to its own workflow and switch both to GitHub's immutable subject (security sec1; charter D-10, D-12)",
+      "status": "in_progress",
+      "depends_on": [],
+      "origin": "remediation",
+      "kind": "fix",
+      "files": [
+        "template/.github/chainguard/jocasta.sts.yaml",
+        "template/.github/chainguard/jocasta-validate.sts.yaml",
+        "template/.github/workflows/validate.yml",
+        "template/.github/workflows/stale-sweep.yml",
+        "skills/jocasta/references/init-connect.md",
+        "template/README.md",
+        "README.md",
+        "tests/test_template.py",
+        "tests/test_init_connect_reference.py"
+      ],
+      "why": "Security audit finding sec1 (low access-control): neither trust policy binds job_workflow_ref, so any step in validate on a main push can request identity jocasta and get write. Folded in at user triage: both policies use the name-only subject repo:OWNER/NAME:ref:refs/heads/main. GitHub gives repositories created after 2026-07-15 the immutable subject repo:OWNER@OWNER_ID/NAME@REPO_ID:..., so no instance init creates can ever complete the exchange, and every run falls back to github.token. sec1's fix only means something once the subject matches, so both land together (charter D-10, D-12).",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "critical": true,
+          "text": "Verified against upstream, with durable evidence. Each policy's header comment records the octo-sts/app commit SHA it was checked against (230a1d356f2c5a95364b84cd9119095de2a82b52, or a newer commit fetched for this task) and the commit-pinned README location(s) that support three things: (i) `claim_pattern` on `job_workflow_ref`; (ii) whole-value pattern matching with no `^`/`$`; (iii) the immutable subject form `repo:<owner>@<owner-id>/<repo>@<repo-id>:...`. The comment also cites GitHub's OIDC reference (https://docs.github.com/en/actions/reference/security/oidc) for the rule that repositories created after July 15, 2026 use the immutable subject by default. Fetch the upstream README with gh or curl before writing; HANDOFF notes are not acceptance evidence"
+        },
+        {
+          "id": "ac2",
+          "critical": true,
+          "text": "Each policy admits only its own workflow, through `claim_pattern.job_workflow_ref`: jocasta.sts.yaml matches exactly `<owner>/<name>/.github/workflows/stale-sweep.yml@refs/heads/main` and jocasta-validate.sts.yaml matches exactly `<owner>/<name>/.github/workflows/validate.yml@refs/heads/main`. Every regex metacharacter in the fixed parts is escaped, so each pattern matches that single value. YAML quoting must leave exactly one backslash before each `.` in the pattern string the policy parses to. `issuer` is unchanged, and so are `permissions`: validate keeps `contents: read`; the sweep keeps `contents: write` and `pull_requests: write`"
+        },
+        {
+          "id": "ac3",
+          "critical": true,
+          "text": "Both policies use GitHub's immutable subject, `subject: repo:<owner>@<owner-id>/<name>@<repo-id>:ref:refs/heads/main`, with template placeholders standing in for the instance values. skills/jocasta/references/init-connect.md's 'Replace the placeholders' step reads the owner login, owner ID, repository name, and repository ID from `gh api repos/<org>/<name>` after the repo is created, never as typed. It writes the subject, and the `job_workflow_ref` pattern with every `.` in the owner/name escaped, into both policies. The step says why in plain words: repositories created after July 15, 2026 carry the immutable subject, so a name-only subject never matches and the exchange fails quietly. Its closing `grep -rn PLACEHOLDER_ <workdir>` check still proves every marker in every file was replaced"
+        },
+        {
+          "id": "ac4",
+          "text": "The prose agrees with the mechanism. The comment above each workflow's OctoSTS step (validate.yml, stale-sweep.yml), README.md's credential paragraph, template/README.md's trust-policy paragraph, and init-connect.md's 'What `init` does not do' paragraph all say three things: each policy admits only its own workflow file running on `main`; the subject is pinned to the repository's IDs; the exchange falls back to the workflow token when it fails. The existing organization-level private-source caveat stays. Each policy's maintenance note covers a repository rename or transfer (the names in `subject` and `job_workflow_ref` change) as well as a default-branch rename. In both workflows `continue-on-error: true` and the `${{ steps.octo-sts.outputs.token || github.token }}` fallback are unchanged"
+        },
+        {
+          "id": "ac5",
+          "critical": true,
+          "text": "Tests pin the new shape deliberately. In tests/test_template.py, the top-level key-set assertion includes `claim_pattern`; both policies' subjects are asserted in the immutable form; and for each policy the parsed `job_workflow_ref` pattern, with a sample owner/name containing a `.` substituted the way init-connect.md says, is checked with `re.fullmatch`: it accepts its own workflow's ref, rejects the other workflow's ref, and rejects a lookalike in which the `.` is replaced by another character. The placeholder-per-file test reflects the new placeholders. tests/test_init_connect_reference.py pins the `gh api repos/<org>/<name>` ID lookup and the substitution into both policies. No test is deleted, skipped, or loosened"
+        },
+        {
+          "id": "ac6",
+          "text": "plan.verification still PASSes: `uv run pytest -q && uv run python scripts/validate.py --root template --offline`; no org name appears anywhere (charter N-6 guard test stays green)"
+        }
+      ],
+      "notes": "Remediation for security finding sec1, extended at user triage with the pre-existing immutable-subject defect the auditor reported. GitHub's docs do not say whether immutable subjects change job_workflow_ref; upstream's README example for caller_repository uses the name-based form, so job_workflow_ref stays name-based. A real token exchange cannot be observed in this repo, because the sandbox is gone and the App is not installed, so the evidence is docs plus tests. The template's placeholder names may change; CLAUDE.md's template row names PLACEHOLDER_REPO and is updated outside the harness at cycle end.",
+      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-d11-task-sec-sec1",
+      "branch": "harness/improve-d11-asset-kinds/task-sec-sec1"
+    },
+    {
+      "id": "sec-sec2",
+      "title": "Refuse credential-bearing addresses and never widen sharing to pass the source check in register.md (security sec2; charter D-11, T-4)",
+      "status": "in_progress",
+      "depends_on": [],
+      "origin": "remediation",
+      "kind": "fix",
+      "files": [
+        "skills/jocasta/references/register.md",
+        "tests/test_register_reference.py"
+      ],
+      "why": "Security audit finding sec2 (low secrets). D-11 admits docs, decks and videos, and their share addresses are often access grants themselves: anyone-with-the-link URLs, presigned S3/GCS/SAS URLs, user:token@ userinfo. register.md would normalize such an address and commit it to permanent git history. Its 'Put it somewhere it can be reached' wording, together with the unauthenticated reachability check, also pushes submitters to widen sharing until the check passes (charter D-11, N-3; T-4 stays open).",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "critical": true,
+          "text": "Before drafting, skills/jocasta/references/register.md's source-address step checks the address and stops with nothing written when it carries credentials. That means userinfo (`user:secret@host`) or a query parameter that grants access by itself; the step names examples covering signed cloud-storage URLs (such as `X-Amz-Signature`, `X-Goog-Signature`, an Azure SAS `sig`) and share or API tokens (such as `token`, `access_token`, `key`). The skill then asks the submitter for a stable address that relies on the reader's own access, and says why in plain words: the address would sit in the registry's git history, readable by everyone who can read the registry"
+        },
+        {
+          "id": "ac2",
+          "critical": true,
+          "text": "register.md says the skill never suggests making an asset public or widening its sharing to get past the `source` check. When the address is right but the asset sits behind a login and fails the check, the skill writes nothing and says so plainly as a case the archive cannot record yet, citing charter T-4. This replaces any 'the submitter must say which' or 'Put it somewhere it can be reached' path that would otherwise steer them toward widening access, and keeps the refusal's meaning for a thing that truly has no address"
+        },
+        {
+          "id": "ac3",
+          "critical": true,
+          "text": "tests/test_register_reference.py pins both rules: the credential-bearing-address refusal (asserting that userinfo and at least one signed-URL parameter are named) and the never-widen-sharing sentence. No existing test is deleted, skipped, or loosened"
+        },
+        {
+          "id": "ac4",
+          "text": "Nothing under scripts/ changes, so source checking is unchanged (plan constraint; charter T-4 stays open). The archive wording rule holds: the R-8 forbidden-phrase scan stays green. No org name appears (N-6). SKILL.md is untouched"
+        },
+        {
+          "id": "ac5",
+          "text": "plan.verification still PASSes: `uv run pytest -q && uv run python scripts/validate.py --root template --offline`"
+        }
+      ],
+      "notes": "Remediation for security finding sec2. Prose and tests only, as the user chose at triage; a validator rule that rejects credential-bearing URLs (charter P-4) would be a separate decision.",
+      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-d11-task-sec-sec2",
+      "branch": "harness/improve-d11-asset-kinds/task-sec-sec2"
     }
   ],
-  "security_findings": [],
+  "security_findings": [
+    {
+      "status": "remediation-pending",
+      "justification": "",
+      "remediation_task_id": "sec-sec1",
+      "remediated_at": null,
+      "discovered_at": "2026-12-07T22:21:12-05:00",
+      "id": "sec1",
+      "severity": "low",
+      "category": "access-control",
+      "location": "template/.github/workflows/validate.yml:28-30",
+      "evidence": "# .github/chainguard/jocasta-validate.sts.yaml (contents read; only the\n# stale sweep's jocasta.sts.yaml can write). The policy admits runs on\n    identity: jocasta-validate",
+      "description": "The read-only split for validate is a convention, not something OctoSTS enforces. The validate job still holds id-token: write (validate.yml:14), and neither jocasta-validate.sts.yaml nor jocasta.sts.yaml sets a claim_pattern on job_workflow_ref. So any step running in validate on a main push can request identity: jocasta and get contents and pull_requests write. That step could be a moved or compromised @v1 machinery tag, or the unhashed pip install of pyyaml==6.0.3. The comments and README.md:85 describe the boundary as if OctoSTS enforced it.",
+      "remediation": "Bind each policy to its workflow with OctoSTS's whole-value claim_pattern (octo-sts/app README at 230a1d3, 'The Trust Policy'). Add claim_pattern: {job_workflow_ref: \"PLACEHOLDER_REPO/\\\\.github/workflows/stale-sweep\\\\.yml@refs/heads/main\"} to template/.github/chainguard/jocasta.sts.yaml, and the same with validate\\\\.yml to jocasta-validate.sts.yaml. Then update init-connect.md step 5, which must handle PLACEHOLDER_REPO appearing twice per policy and escape any '.' in the repo name. Also deliberately update tests/test_template.py: its set(policy) == {issuer, subject, permissions} check and its one-placeholder-per-file pin. If editing jocasta.sts.yaml is ruled out, reword the validate.yml comment and both READMEs instead, so they say validate uses the read identity by convention only.",
+      "confidence": "high"
+    },
+    {
+      "status": "remediation-pending",
+      "justification": "",
+      "remediation_task_id": "sec-sec2",
+      "remediated_at": null,
+      "discovered_at": "2026-12-07T22:21:12-05:00",
+      "id": "sec2",
+      "severity": "low",
+      "category": "secrets",
+      "location": "skills/jocasta/references/register.md:35",
+      "evidence": "Normalize the address as `references/schema.md`'s `source` rule describes; for an http(s) URL that means `https://`, no trailing slash, no `.git` suffix.\n> ... Put it somewhere it can be reached and give me that address, and I will register it.   (register.md:15)",
+      "description": "D-11 now admits docs, decks and videos, and their share addresses are often access grants in themselves: anyone-with-the-link URLs from Drive, Box or Dropbox; Vimeo ?h= hashes; presigned S3, GCS or SAS URLs; and user:token@ userinfo. The rewritten protocol normalizes whatever address it is given and commits it to entries/<name>.md. That leaves the grant in permanent git history, readable by anyone who can read the registry, which for an instance made with init --public is everyone. The validator also repeats unreachable sources in its failure lines (validate.py:261). On top of that, the refusal text 'Put it somewhere it can be reached' and the unauthenticated reachability check push submitters to widen an asset's sharing until it passes.",
+      "remediation": "Add prose to register.md's 'Source address first' step and leave source checking unchanged, per the plan constraint and T-4. Before drafting, check the address. If it carries userinfo, or a query parameter that grants access (X-Amz-Signature, X-Goog-Signature, SAS sig/se, token, access_token, key, rlkey), stop and ask for a stable address that relies on the reader's own access. Also state that the skill never suggests making an asset public or widening its sharing to pass the source check, and that a login-gated failure is reported as T-4's open case. Pin both sentences in tests/test_register_reference.py.",
+      "confidence": "medium"
+    }
+  ],
   "quality_findings": [],
   "deferrals": [],
   "gap_notes": [],
@@ -477,6 +602,22 @@
     {
       "timestamp": "2026-12-07T22:16:05-05:00",
       "note": "Wave 2 consolidated: task 3 committed inline on main (75fd04f) after a first-attempt PASS; all planned waves complete."
+    },
+    {
+      "timestamp": "2026-12-07T22:21:22-05:00",
+      "note": "Security audit over 16cd130..9611738 (15 files): 2 findings, both low: sec1 access-control (validate's read-only identity is enforced by convention only, since neither trust policy binds job_workflow_ref) and sec2 secrets (register.md may commit a share link or presigned URL that is itself an access grant). Both claims were checked against the upstream octo-sts README at 230a1d3. The auditor also noted a pre-existing issue that is not a finding: repositories created after 2026-07-15 use immutable OIDC subjects by default, so the name-only subject in both policies never matches a new instance, and the workflows fall back to github.token."
+    },
+    {
+      "timestamp": "2026-12-08T11:19:17-05:00",
+      "note": "User triage: remediate all. Added 2 remediation tasks: sec-sec1, which also takes in the pre-existing immutable-subject defect, and sec-sec2. Recomputed parallel_plan: wave 3 = [sec-sec1, sec-sec2], disjoint files."
+    },
+    {
+      "timestamp": "2026-12-08T11:20:06-05:00",
+      "note": "Dispatched task sec-sec1 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-d11-task-sec-sec1"
+    },
+    {
+      "timestamp": "2026-12-08T11:20:07-05:00",
+      "note": "Dispatched task sec-sec2 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-d11-task-sec-sec2"
     }
   ],
   "plan_review_state": {
@@ -589,7 +730,7 @@
     }
   ],
   "parallel_plan": {
-    "computed_at": "2026-12-07T17:59:29-05:00",
+    "computed_at": "2026-12-08T11:19:16-05:00",
     "base_branch": "main",
     "cycle_base_sha": "16cd1302e5d92a9fcff7c120f3726bb155b508b4",
     "waves": [
@@ -607,6 +748,14 @@
           "3"
         ],
         "notes": "Task 3 shares README.md and template/README.md with task 2 (class 1 lexical), so it runs after wave 1 merges."
+      },
+      {
+        "id": 3,
+        "tasks": [
+          "sec-sec1",
+          "sec-sec2"
+        ],
+        "notes": "Security remediation. sec-sec1 (both trust policies, both workflows, init-connect.md, both READMEs, test_template, test_init_connect_reference) and sec-sec2 (register.md, test_register_reference) touch disjoint files and share no config or fixture."
       }
     ],
     "predicted_files": {
@@ -634,7 +783,47 @@
         "README.md",
         "tests/test_template.py",
         "tests/test_init_connect_reference.py"
+      ],
+      "sec-sec1": [
+        "template/.github/chainguard/jocasta.sts.yaml",
+        "template/.github/chainguard/jocasta-validate.sts.yaml",
+        "template/.github/workflows/validate.yml",
+        "template/.github/workflows/stale-sweep.yml",
+        "skills/jocasta/references/init-connect.md",
+        "template/README.md",
+        "README.md",
+        "tests/test_template.py",
+        "tests/test_init_connect_reference.py"
+      ],
+      "sec-sec2": [
+        "skills/jocasta/references/register.md",
+        "tests/test_register_reference.py"
       ]
     }
-  }
+  },
+  "gate_dispatches": [
+    {
+      "agent_id": "af51e25e1da0d8a63",
+      "parent_agent_id": null,
+      "agent_type": "mab-harness:harness-security-auditor",
+      "role": "security_auditor",
+      "spawn_depth": 1,
+      "attempt": null,
+      "model_requested": "inherit",
+      "model_resolved": "claude-opus-5-5",
+      "effort": "xhigh",
+      "turns": 16,
+      "input_tokens": 32,
+      "output_tokens": 22260,
+      "cache_read_tokens": 1137045,
+      "cache_creation_tokens": 104016,
+      "tool_uses": 17,
+      "started_at": "2026-12-08T03:16:15.872Z",
+      "ended_at": "2026-12-08T03:20:01.741Z",
+      "duration_ms": 225869,
+      "source": "transcript",
+      "recorded_at": "2026-12-07T22:20:51-05:00",
+      "gate": "security"
+    }
+  ]
 }
