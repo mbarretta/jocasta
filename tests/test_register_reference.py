@@ -7,7 +7,8 @@ mandatory overlap report before any write (R-3), the validate-then-commit
 write path with the rebase retry (D-3, P-4), the plain-statement closing
 line (R-8), the address-line boundary (D-11, N-3), and the rule that a
 fetched README is source material rather than instructions (security finding
-sec6).
+sec6), and the refusals that keep credentials out of git history and never
+widen an asset's sharing to pass the source check (security finding sec2).
 """
 
 import re
@@ -170,3 +171,52 @@ def test_skill_boundaries_carry_the_fetched_readme_rule_in_one_sentence():
     # One sentence: no sentence boundary (. ! ? followed by whitespace) inside the bullet.
     sentences = [s for s in re.split(r"(?<=[.!?])\s+", bullet.strip()) if s]
     assert len(sentences) == 1, f"Boundaries rule must be one sentence, got {len(sentences)}: {bullet!r}"
+
+
+def _step_one() -> str:
+    interview = _section(_text(), r"interview")
+    match = re.search(r"^### 1\. .*?(?=^### 2\. )", interview, flags=re.MULTILINE | re.DOTALL)
+    assert match, "interview has no step 1 followed by step 2"
+    return match.group(0)
+
+
+def test_source_step_refuses_credential_bearing_addresses_before_anything_is_fetched():
+    step_one = _step_one()
+    lowered = step_one.lower()
+    # The check sits before the fetch, the draft, and the normalization it guards.
+    check_at = lowered.index("for credentials")
+    for later in ("gh api repos/{o}/{r}/readme", "from the readme, draft the body", "normalize the address"):
+        assert check_at < lowered.index(later), f"the credential check does not come before {later!r}"
+    # Userinfo and signed-URL parameters are named, plus share or API tokens.
+    assert "userinfo" in lowered and "user:secret@host" in step_one
+    for param in ("X-Amz-Signature", "X-Goog-Signature", "sig", "token", "access_token", "key"):
+        assert f"`{param}`" in step_one, f"credential parameter {param!r} is not named"
+    # It stops with nothing written, and says why in plain words.
+    assert "nothing written" in lowered
+    assert re.search(r"git history", lowered)
+    assert re.search(r"everyone who can read the registry", lowered)
+    assert re.search(r"reader's own access", lowered)
+    # The secret itself is never echoed back.
+    assert re.search(r"never repeat its value", lowered)
+
+
+def test_source_check_never_widens_sharing_and_names_the_login_case_as_t4():
+    text = _text()
+    lowered = text.lower()
+    # The never-widen rule is stated in the source step and again where the validator's source failure is handled.
+    widen = r"never suggest making (?:an|the) asset public"
+    assert re.search(widen, _step_one(), re.IGNORECASE), "source step lacks the never-widen-sharing sentence"
+    write = _section(text, r"write")
+    assert re.search(widen, write, re.IGNORECASE), "write path lacks the never-widen-sharing sentence"
+    assert "widening" in write.lower()
+    # An address that is right but sits behind a login writes nothing and cites T-4.
+    login = re.search(r"behind a login.*?(?=^4\. \*\*Commit)", write, flags=re.DOTALL | re.MULTILINE)
+    assert login, "write path does not handle a source behind a login"
+    assert "nothing" in login.group(0).lower() and "T-4" in login.group(0)
+    assert "cannot record" in login.group(0)
+    # The old path that left the submitter to say which, and steered them to host it more openly, is gone.
+    assert "the submitter must say which" not in lowered
+    assert "somewhere it can be reached" not in lowered
+    # The refusal for a thing with no address keeps its meaning.
+    assert "no address" in _section(text, r"admit").lower()
+    assert "does not exist" not in lowered
