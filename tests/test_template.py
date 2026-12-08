@@ -62,6 +62,15 @@ STS_SCHEMA_HEADER = (
     "octo-sts/app/refs/heads/main/pkg/octosts/octosts.TrustPolicy.json"
 )
 STS_STEP_ID = "octo-sts"
+# Security finding sec1 and the immutable subject (charter D-10, D-12): each
+# policy admits only its own workflow, and both subjects carry the owner and
+# repository IDs, the form GitHub gives repositories created after 2026-07-15.
+STS_SUBJECT = (
+    "repo:PLACEHOLDER_OWNER_LOGIN@PLACEHOLDER_OWNER_ID"
+    "/PLACEHOLDER_REPO_NAME@PLACEHOLDER_REPO_ID:ref:refs/heads/main"
+)
+STS_WORKFLOW_REPO_MARKER = "PLACEHOLDER_WORKFLOW_REPO"
+STS_WORKFLOW_FILES = {STS_POLICY: "stale-sweep.yml", STS_VALIDATE_POLICY: "validate.yml"}
 # Every instance workflow that asks for an elevated token falls back to the
 # per-job token when the exchange fails (App not installed, branch renamed).
 STS_TOKEN_EXPR = f"${{{{ steps.{STS_STEP_ID}.outputs.token || github.token }}}}"
@@ -195,22 +204,61 @@ def test_readmes_say_which_workflow_uses_which_trust_policy(readme):
     assert re.search(r"`jocasta\.sts\.yaml`[^.]*`stale-sweep`[^.]*write", text), text
 
 
-def test_the_team_and_repo_placeholders_are_the_only_placeholders():
+@pytest.mark.parametrize("readme", [TEMPLATE / "README.md", REPO_ROOT / "README.md"], ids=rel)
+def test_readmes_say_each_policy_admits_its_own_workflow_pins_ids_and_falls_back(readme):
+    text = readme.read_text()
+    assert re.search(r"only its own workflow file running on (this repository's )?`main`", text), text
+    assert re.search(r"owner and repository IDs", text), text
+    assert re.search(r"(fall back to|runs? on) (their|its) own token", text), text
+
+
+@pytest.mark.parametrize("name", ["validate", "stale-sweep"])
+def test_workflow_comments_say_the_policy_admits_only_this_workflow_and_pins_ids(name):
+    text = (TEMPLATE_WORKFLOWS / f"{name}.yml").read_text()
+    flat = re.sub(r"\s*\n\s*#?\s*", " ", text)
+    assert f"only this workflow file ({name}.yml) running on the" in flat, flat
+    assert "owner and repository IDs" in flat, flat
+    assert "fails softly" in flat, flat
+
+
+def test_the_team_and_instance_placeholders_are_the_only_placeholders():
     hits = {
         m for text in text_under(TEMPLATE).values() for m in re.findall(r"PLACEHOLDER_\w+", text)
     }
-    assert hits == {"PLACEHOLDER_TEAM", "PLACEHOLDER_REPO"}
+    assert hits == {
+        "PLACEHOLDER_TEAM",
+        "PLACEHOLDER_OWNER_LOGIN",
+        "PLACEHOLDER_OWNER_ID",
+        "PLACEHOLDER_REPO_NAME",
+        "PLACEHOLDER_REPO_ID",
+        "PLACEHOLDER_WORKFLOW_REPO",
+    }
 
 
 @pytest.mark.parametrize(
     "marker, expected",
     [
         ("PLACEHOLDER_TEAM", {rel(TEMPLATE / "jocasta.yaml"): ["team: PLACEHOLDER_TEAM"]}),
+        *[
+            (
+                marker,
+                {rel(policy): [line] for policy in STS_POLICIES},
+            )
+            for marker, line in [
+                ("PLACEHOLDER_OWNER_LOGIN", f"subject: {STS_SUBJECT}"),
+                ("PLACEHOLDER_OWNER_ID", f"subject: {STS_SUBJECT}"),
+                ("PLACEHOLDER_REPO_NAME", f"subject: {STS_SUBJECT}"),
+                ("PLACEHOLDER_REPO_ID", f"subject: {STS_SUBJECT}"),
+            ]
+        ],
         (
-            "PLACEHOLDER_REPO",
+            STS_WORKFLOW_REPO_MARKER,
             {
-                rel(policy): ["subject: repo:PLACEHOLDER_REPO:ref:refs/heads/main"]
-                for policy in STS_POLICIES
+                rel(policy): [
+                    f"  job_workflow_ref: '{STS_WORKFLOW_REPO_MARKER}"
+                    f"/\\.github/workflows/{workflow.replace('.', chr(92) + '.')}@refs/heads/main'"
+                ]
+                for policy, workflow in STS_WORKFLOW_FILES.items()
             },
         ),
     ],
@@ -219,8 +267,9 @@ def test_each_placeholder_appears_once_per_file_so_init_can_replace_it_literally
     # D2 (docs/e2e-report.md): init substitutes each marker literally and then
     # greps the checkout for leftovers, so a second occurrence anywhere in the
     # template (the header comment once named it) is either rewritten into
-    # nonsense or fails init's own check. PLACEHOLDER_REPO appears once in
-    # each trust policy and nowhere else.
+    # nonsense or fails init's own check. Each instance marker appears once in
+    # each trust policy and nowhere else, and none is a prefix of another, so
+    # a literal replace of one cannot touch a different marker.
     found = {
         path: [line for line in text.splitlines() if marker in line]
         for path, text in text_under(TEMPLATE).items()
@@ -234,27 +283,78 @@ def test_each_placeholder_appears_once_per_file_so_init_can_replace_it_literally
 def test_trust_policy_binds_the_instance_default_branch_to_exactly_two_write_permissions():
     # Field names are the upstream TrustPolicy schema's (octo-sts/app,
     # pkg/octosts/octosts.TrustPolicy.json): `issuer` and `subject` are exact
-    # matches, `permissions` keys are GitHub App installation permissions, and
-    # the schema forbids unknown keys.
+    # matches, `claim_pattern` matches custom claims by regular expression,
+    # `permissions` keys are GitHub App installation permissions, and the
+    # schema forbids unknown keys.
     policy = load(STS_POLICY)
-    assert set(policy) == {"issuer", "subject", "permissions"}
+    assert set(policy) == {"issuer", "subject", "claim_pattern", "permissions"}
     assert policy["issuer"] == "https://token.actions.githubusercontent.com"
     # init creates `main` explicitly (init-connect.md step 3), so the exact
     # subject is preferred over a pattern, as upstream recommends.
-    assert policy["subject"] == "repo:PLACEHOLDER_REPO:ref:refs/heads/main"
+    assert policy["subject"] == STS_SUBJECT
     assert policy["permissions"] == {"contents": "write", "pull_requests": "write"}
 
 
 def test_validate_trust_policy_grants_read_only_contents_under_the_same_subject():
     # Charter D-12, deferral d13: the validator never writes, so its identity
     # gets `contents: read` on the instance repo and nothing else, admitted by
-    # exactly the issuer and default-branch subject the sweep's policy uses.
+    # exactly the issuer and immutable default-branch subject the sweep's
+    # policy uses; only `job_workflow_ref` differs.
     policy = load(STS_VALIDATE_POLICY)
     sweep = load(STS_POLICY)
-    assert set(policy) == {"issuer", "subject", "permissions"}
+    assert set(policy) == {"issuer", "subject", "claim_pattern", "permissions"}
     assert policy["issuer"] == sweep["issuer"] == "https://token.actions.githubusercontent.com"
-    assert policy["subject"] == sweep["subject"] == "repo:PLACEHOLDER_REPO:ref:refs/heads/main"
+    assert policy["subject"] == sweep["subject"] == STS_SUBJECT
     assert policy["permissions"] == {"contents": "read"}
+
+
+def substituted_workflow_pattern(policy_path: Path, owner: str, name: str) -> str:
+    """The pattern string a policy parses to once init has written ``owner``
+    and ``name`` in, with every ``.`` backslash-escaped as init-connect.md says."""
+    claim = load(policy_path)["claim_pattern"]
+    assert set(claim) == {"job_workflow_ref"}
+    escaped = f"{owner}/{name}".replace(".", "\\.")
+    return claim["job_workflow_ref"].replace(STS_WORKFLOW_REPO_MARKER, escaped)
+
+
+@pytest.mark.parametrize("policy", STS_POLICIES, ids=rel)
+def test_each_trust_policy_admits_only_its_own_workflow_file_on_main(policy):
+    # Security finding sec1: without this, any step in validate on a main push
+    # could ask for the sweep's write identity. A pattern is matched against
+    # the whole value (upstream README: no `^` or `$`), so fullmatch is the
+    # same check; the sample owner and name carry a `.` on purpose.
+    owner, name = "an-org.x", "team.registry"
+    own = STS_WORKFLOW_FILES[policy]
+    other = next(f for f in STS_WORKFLOW_FILES.values() if f != own)
+    pattern = substituted_workflow_pattern(policy, owner, name)
+    ref = lambda repo, workflow: f"{repo}/.github/workflows/{workflow}@refs/heads/main"  # noqa: E731
+    assert re.fullmatch(pattern, ref(f"{owner}/{name}", own))
+    assert not re.fullmatch(pattern, ref(f"{owner}/{name}", other))
+    # The `.` in the repository part, the owner part, and the workflow file's
+    # own `.yml` are all literal: a lookalike with another character fails.
+    assert not re.fullmatch(pattern, ref(f"{owner}/team-registry", own))
+    assert not re.fullmatch(pattern, ref(f"an-org-x/{name}", own))
+    assert not re.fullmatch(pattern, ref(f"{owner}/{name}", own.replace(".yml", "xyml")))
+    assert not re.fullmatch(pattern, ref(f"{owner}/{name}", own).replace("/.github", "/xgithub"))
+    # Only the default branch, and nothing appended or prepended.
+    assert not re.fullmatch(pattern, ref(f"{owner}/{name}", own).replace("main", "other"))
+    assert not re.fullmatch(pattern, ref(f"{owner}/{name}", own) + "x")
+    assert not re.fullmatch(pattern, "x" + ref(f"{owner}/{name}", own))
+
+
+@pytest.mark.parametrize("policy", STS_POLICIES, ids=rel)
+def test_workflow_pattern_has_exactly_one_backslash_before_each_literal_dot(policy):
+    # YAML quoting is the trap: in a double-quoted string `\.` is an invalid
+    # escape and `\\.` is a literal backslash then a dot, so the policy is
+    # single-quoted. Pin the parsed string, not just the match behaviour.
+    parsed = load(policy)["claim_pattern"]["job_workflow_ref"]
+    workflow = STS_WORKFLOW_FILES[policy]
+    assert parsed == (
+        f"{STS_WORKFLOW_REPO_MARKER}/\\.github/workflows/{workflow.replace('.', chr(92) + '.')}"
+        "@refs/heads/main"
+    )
+    assert "\\\\" not in parsed
+    assert "^" not in parsed and "$" not in parsed
 
 
 @pytest.mark.parametrize("policy", STS_POLICIES, ids=rel)
@@ -272,6 +372,23 @@ def test_validate_trust_policy_records_the_upstream_commit_it_was_checked_agains
     assert re.search(r"octo-sts/app/tree/[0-9a-f]{40}\b", header), header
     for upstream in ("README.md", "pkg/octosts/octosts.go", "pkg/octosts/octosts.TrustPolicy.json"):
         assert upstream in header, f"header does not cite {upstream}"
+
+
+@pytest.mark.parametrize("policy", STS_POLICIES, ids=rel)
+def test_each_trust_policy_records_the_evidence_for_claim_pattern_and_the_immutable_subject(policy):
+    # Both policies lean on three upstream claims (a `claim_pattern` on
+    # `job_workflow_ref`, whole-value matching, the immutable subject form)
+    # and on GitHub's rule about when the immutable subject applies; the
+    # header pins the upstream commit and says where each was read.
+    header = "\n".join(line for line in policy.read_text().splitlines() if line.startswith("#"))
+    assert re.search(r"octo-sts/app/tree/[0-9a-f]{40}\b", header), header
+    assert "claim_pattern" in header and "job_workflow_ref" in header, header
+    assert re.search(r"whole\s+(#\s+)?value", header) and "`^` or `$`" in header, header
+    assert "repo:<owner>@<owner-id>/<repo>@<repo-id>" in header, header
+    assert "https://docs.github.com/en/actions/reference/security/oidc" in header, header
+    assert "July 15, 2026" in header, header
+    # Maintenance: a repository rename or transfer, and a default-branch rename.
+    assert "renamed or transferred" in header and "default branch is ever" in header, header
 
 
 def sts_step(workflow: dict, identity: str) -> dict:

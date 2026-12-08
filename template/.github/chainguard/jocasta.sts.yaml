@@ -1,16 +1,47 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/octo-sts/app/refs/heads/main/pkg/octosts/octosts.TrustPolicy.json
 #
-# OctoSTS trust policy (https://github.com/octo-sts/app). It lets this
-# repository's own workflows, running on the default branch, exchange their
-# GitHub Actions identity for a GitHub App token that lives for minutes and
-# can write to this repository and nothing else. `init` replaces the
-# placeholder in `subject` with this repository's owner/name. Nothing is
-# minted unless the OctoSTS App (https://github.com/apps/octo-sts) is
-# installed on this repository; without it the workflows keep using their
-# own per-job token. If the default branch is ever renamed, update `subject`
-# too, or the exchange fails softly and the workflows fall back the same way.
+# OctoSTS trust policy (https://github.com/octo-sts/app) for the stale-sweep
+# workflow, which asks for it as `identity: jocasta`. It admits one thing: the
+# `stale-sweep.yml` workflow of this repository, running on the default
+# branch. That workflow can exchange its GitHub Actions identity for a GitHub
+# App token that lives for minutes and can write to this repository and
+# nothing else. The validate workflow asks for jocasta-validate.sts.yaml
+# beside this file instead, and this policy does not admit it.
+#
+# `init` fills in the placeholders from `gh api repos/<owner>/<name>`:
+# `subject` is GitHub's immutable subject, which carries the owner and
+# repository IDs, so a different repository that later takes over this name
+# cannot match it; `job_workflow_ref` carries `<owner>/<name>` with every `.`
+# written `\.`, because a pattern is a regular expression. The pattern is
+# single-quoted so YAML leaves that one backslash alone. Nothing is minted
+# unless the OctoSTS App (https://github.com/apps/octo-sts) is installed on
+# this repository; without it, or when the policy does not match, the
+# workflow keeps using its own per-job token. If the default branch is ever
+# renamed, update `subject` and `job_workflow_ref` too. If this repository is
+# renamed or transferred, update the names in `subject` and `job_workflow_ref`
+# (and, after a transfer, the owner ID in `subject`). Until you do, the
+# exchange fails softly and the workflow falls back the same way.
+#
+# Checked against upstream at
+# https://github.com/octo-sts/app/tree/230a1d356f2c5a95364b84cd9119095de2a82b52
+# - README.md, "The Trust Policy" (line 74): policies are checked into
+#   .github/chainguard/{name}.sts.yaml.
+# - README.md (lines 99-113): the immutable subject form,
+#   `repo:<owner>@<owner-id>/<repo>@<repo-id>:...`, with a worked example.
+# - README.md (lines 132-148): `claim_pattern` matches custom claims by
+#   regular expression, and README.md (line 217) shows `job_workflow_ref`
+#   under it, written `example-org/automation/\\.github/workflows/release\\.yaml@refs/heads/main`
+#   in a double-quoted string.
+# - README.md (lines 150-152): every pattern is matched against the whole
+#   value, so do not add `^` or `$`.
+# GitHub's OIDC reference,
+# https://docs.github.com/en/actions/reference/security/oidc, says repositories
+# created after July 15, 2026 use the immutable subject by default; a
+# name-only subject never matches their tokens.
 issuer: https://token.actions.githubusercontent.com
-subject: repo:PLACEHOLDER_REPO:ref:refs/heads/main
+subject: repo:PLACEHOLDER_OWNER_LOGIN@PLACEHOLDER_OWNER_ID/PLACEHOLDER_REPO_NAME@PLACEHOLDER_REPO_ID:ref:refs/heads/main
+claim_pattern:
+  job_workflow_ref: 'PLACEHOLDER_WORKFLOW_REPO/\.github/workflows/stale-sweep\.yml@refs/heads/main'
 
 permissions:
   contents: write

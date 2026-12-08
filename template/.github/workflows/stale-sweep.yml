@@ -28,7 +28,11 @@ jobs:
       # branches from it, so the checkout must keep its credentials.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Exchange this run's identity for a GitHub App token that lives for
-      # minutes, under the trust policy in .github/chainguard/jocasta.sts.yaml.
+      # minutes, under the trust policy in .github/chainguard/jocasta.sts.yaml,
+      # which admits only this workflow file (stale-sweep.yml) running on the
+      # default branch, with its subject pinned to this repository's owner and
+      # repository IDs. When the policy does not match, the step fails softly
+      # and the action below runs on the per-job github.token.
       # Pull requests opened with it start the pull_request workflows
       # (consensus-merge, validate) the moment they open, and they open even
       # when "Allow GitHub Actions to create and approve pull requests" is off,
