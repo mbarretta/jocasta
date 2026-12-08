@@ -44,7 +44,7 @@
     {
       "id": "1",
       "title": "Widen kind to an eight-value asset-type label in the validator and schema (charter D-11)",
-      "status": "in_progress",
+      "status": "complete",
       "depends_on": [],
       "origin": "planned",
       "files": [
@@ -85,16 +85,111 @@
         }
       ],
       "notes": "",
-      "verdicts": [],
-      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-d11-task-1",
-      "branch": "harness/improve-d11-asset-kinds/task-1",
-      "drift": null,
-      "self_review": null
+      "verdicts": [
+        {
+          "overall": "PASS",
+          "verification": "PASS",
+          "criteria": "PASS",
+          "criteria_critical": "PASS",
+          "constraints": "PASS",
+          "quality": "PASS",
+          "no_placeholders": "PASS",
+          "no_test_weakening": "PASS",
+          "issues": [
+            "(none)"
+          ],
+          "notes": "I ran the verification command in the worktree. It gave 385 passed, and `validate.py --root template --offline` printed \"ok: 0 entries validated\". ac1: `KINDS` is exactly the eight-tuple, and the failure line is built from `', '.join(KINDS)`. Running the validator on `tests/fixtures/invalid/kind-invalid` printed \"kind: 'webapp' is not one of cli, script, skill, demo, app, doc, deck, video\". ac2: a new parametrized test, `test_every_kind_value_validates_clean_with_an_https_source`, covers all eight kinds including deck and app, offline. The webapp fixture and the two webapp tests still fail on the `kind` rule. A new test also checks that the failure line names all eight values. ac3: `SCHEMA_VERSION = 1` is unchanged and the diff touches nothing under `template/`. ac4 and ac5: the schema.md `kind` row groups the values by run, open and read or watch, with a D-11 and R-1 rationale. The D-4 and N-4 mentions appear only on the removed line. A new paragraph says admission is decided by the `source` rule, not by `kind`, and cites D-11 and N-3. The `install` row says the field is normally present only for cli, script and skill, with no rule enforcing it. ac6: the `test_common.py` pin is updated to the eight-value tuple, with no tests deleted. Constraints: the diff has no change to `source` handling, no new keys, no \"does not exist\" phrase, and no organization names. I checked these by reading the full diff and grepping it. Test integrity: the diff has no deleted or renamed files. Test changes are one pin edit that widens the tuple and two added tests. No skips or loosened assertions. The diff has no TODO, FIXME or similar markers.",
+          "timestamp": "2026-12-07T18:04:00-05:00"
+        }
+      ],
+      "worktree": "",
+      "branch": "",
+      "drift": {
+        "predicted": 6,
+        "touched": 5,
+        "unpredicted": 0,
+        "ratio": 0,
+        "recorded_at": "2026-12-07T18:04:00-05:00"
+      },
+      "self_review": {
+        "applied": 0,
+        "deferred": 0,
+        "rejected": 0,
+        "recorded_at": "2026-12-07T18:04:01-05:00"
+      },
+      "dispatches": [
+        {
+          "agent_id": "ac18fe935c56097d3",
+          "parent_agent_id": null,
+          "agent_type": "mab-harness:harness-task-runner",
+          "role": "task_runner",
+          "spawn_depth": 1,
+          "attempt": null,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 8,
+          "input_tokens": 22,
+          "output_tokens": 8800,
+          "cache_read_tokens": 297975,
+          "cache_creation_tokens": 52981,
+          "tool_uses": 6,
+          "started_at": "2026-12-07T23:00:38.706Z",
+          "ended_at": "2026-12-07T23:02:57.667Z",
+          "duration_ms": 138961,
+          "source": "transcript",
+          "recorded_at": "2026-12-07T18:04:13-05:00"
+        },
+        {
+          "agent_id": "a67252336bb695c2c",
+          "parent_agent_id": "ac18fe935c56097d3",
+          "agent_type": "mab-harness:harness-implementer",
+          "role": "implementer",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 13,
+          "input_tokens": 28,
+          "output_tokens": 6080,
+          "cache_read_tokens": 598975,
+          "cache_creation_tokens": 61553,
+          "tool_uses": 15,
+          "started_at": "2026-12-07T23:00:48.738Z",
+          "ended_at": "2026-12-07T23:01:43.618Z",
+          "duration_ms": 54880,
+          "source": "transcript",
+          "recorded_at": "2026-12-07T18:04:13-05:00"
+        },
+        {
+          "agent_id": "a92e4410f3200ca25",
+          "parent_agent_id": "ac18fe935c56097d3",
+          "agent_type": "mab-harness:harness-evaluator",
+          "role": "evaluator",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 4,
+          "input_tokens": 8,
+          "output_tokens": 1832,
+          "cache_read_tokens": 104621,
+          "cache_creation_tokens": 47283,
+          "tool_uses": 7,
+          "started_at": "2026-12-07T23:01:49.012Z",
+          "ended_at": "2026-12-07T23:02:16.066Z",
+          "duration_ms": 27054,
+          "source": "transcript",
+          "recorded_at": "2026-12-07T18:04:13-05:00"
+        }
+      ]
     },
     {
       "id": "2",
       "title": "Rewrite the register protocol, SKILL.md, and both READMEs around D-11's address line (charter D-11; drift dr1, dr3)",
-      "status": "in_progress",
+      "status": "complete",
       "depends_on": [],
       "origin": "planned",
       "files": [
@@ -132,11 +227,106 @@
         }
       ],
       "notes": "",
-      "verdicts": [],
-      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-d11-task-2",
-      "branch": "harness/improve-d11-asset-kinds/task-2",
-      "drift": null,
-      "self_review": null
+      "verdicts": [
+        {
+          "overall": "PASS",
+          "verification": "PASS",
+          "criteria": "PASS",
+          "criteria_critical": "PASS",
+          "constraints": "PASS",
+          "quality": "PASS",
+          "no_placeholders": "PASS",
+          "no_test_weakening": "PASS",
+          "issues": [
+            "(none) Non-blocking: schema.md in this worktree still lists the 3-value kind enum and cites D-4/N-4 at line 42. That is task 1's file and unmerged here. register.md defers to schema.md's `source` rule and does not restate the enum, so there is no contradiction inside this diff."
+          ],
+          "notes": "I ran the verification command in the worktree. pytest gave 377 passed, and `validate.py --root template --offline` gave \"ok: 0 entries validated\", both exit 0. ac1 passes. The admission section in register.md admits tool, demo, app, doc, deck and video, and refuses only a pasted or attached file, a local path, or a request to keep the file. The refusal keeps \"Nothing written.\" and the archive wording. It cites D-11 and N-3 and defers accepted addresses to schema.md's `source` rule (T-4). grep found no D-4 or N-4 in register.md, SKILL.md, README.md or template/README.md. ac2 passes. The interview row 3 and the drafted frontmatter `kind:` line list all eight kinds in plain words, and install is asked and drafted only for cli, script and skill. ac3 passes. The SKILL.md description is 824 characters, drops \"cannot be run locally\", and keeps the trigger phrases the skeleton test pins (that test passes). The Boundaries bullet states the D-11 line. ac4 passes: both READMEs now describe the address line and the eight kinds, and test_template passes. ac5 passes: the old boundary test was replaced by a stricter one. It asserts D-11 and N-3 are cited, D-4 and N-4 are absent, the five admitted kinds appear, the missing-address refusal covers pasted or attached files and local paths, and \"nothing written\" is kept. A second new test pins the eight kinds and the install-only-for-tools rule. Constraints are met. The diff touches only docs and tests, so `source` checking, SCHEMA_VERSION and the frontmatter keys are unchanged. grep of skills/ found \"does not exist\" only in lines that forbid it, and no organization names were added. Test integrity: no test files were deleted or skipped. The only removed assertions were the \"hosted service\" and D-4 checks, which the task explicitly replaces, and the replacements are stronger. No TODO, FIXME or TBD was added.",
+          "timestamp": "2026-12-07T18:04:00-05:00"
+        }
+      ],
+      "worktree": "",
+      "branch": "",
+      "drift": {
+        "predicted": 6,
+        "touched": 5,
+        "unpredicted": 0,
+        "ratio": 0,
+        "recorded_at": "2026-12-07T18:04:01-05:00"
+      },
+      "self_review": {
+        "applied": 2,
+        "deferred": 0,
+        "rejected": 0,
+        "recorded_at": "2026-12-07T18:04:01-05:00"
+      },
+      "dispatches": [
+        {
+          "agent_id": "a2ff54764fc9f369b",
+          "parent_agent_id": null,
+          "agent_type": "mab-harness:harness-task-runner",
+          "role": "task_runner",
+          "spawn_depth": 1,
+          "attempt": null,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 7,
+          "input_tokens": 20,
+          "output_tokens": 5305,
+          "cache_read_tokens": 250538,
+          "cache_creation_tokens": 51707,
+          "tool_uses": 4,
+          "started_at": "2026-12-07T23:00:38.714Z",
+          "ended_at": "2026-12-07T23:03:26.893Z",
+          "duration_ms": 168179,
+          "source": "transcript",
+          "recorded_at": "2026-12-07T18:04:13-05:00"
+        },
+        {
+          "agent_id": "a8634a4a053552bd4",
+          "parent_agent_id": "a2ff54764fc9f369b",
+          "agent_type": "mab-harness:harness-implementer",
+          "role": "implementer",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 13,
+          "input_tokens": 28,
+          "output_tokens": 10448,
+          "cache_read_tokens": 714648,
+          "cache_creation_tokens": 63069,
+          "tool_uses": 15,
+          "started_at": "2026-12-07T23:00:50.028Z",
+          "ended_at": "2026-12-07T23:02:40.339Z",
+          "duration_ms": 110311,
+          "source": "transcript",
+          "recorded_at": "2026-12-07T18:04:13-05:00"
+        },
+        {
+          "agent_id": "a696f3cf9637c98b1",
+          "parent_agent_id": "a2ff54764fc9f369b",
+          "agent_type": "mab-harness:harness-evaluator",
+          "role": "evaluator",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 5,
+          "input_tokens": 10,
+          "output_tokens": 2483,
+          "cache_read_tokens": 157922,
+          "cache_creation_tokens": 43949,
+          "tool_uses": 7,
+          "started_at": "2026-12-07T23:02:45.576Z",
+          "ended_at": "2026-12-07T23:03:15.063Z",
+          "duration_ms": 29487,
+          "source": "transcript",
+          "recorded_at": "2026-12-07T18:04:13-05:00"
+        }
+      ]
     },
     {
       "id": "3",
@@ -220,6 +410,10 @@
     {
       "timestamp": "2026-12-07T18:00:06-05:00",
       "note": "Dispatched task 2 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-d11-task-2"
+    },
+    {
+      "timestamp": "2026-12-07T22:05:35-05:00",
+      "note": "Wave 1 consolidated: tasks 1 and 2 merged into main (9e00b2b, d3dc131) and pushed; post-merge suite 386 passed, template validates clean. Both tasks passed first attempt; drift 5 touched of 6 predicted, 0 unpredicted, for each."
     }
   ],
   "plan_review_state": {
