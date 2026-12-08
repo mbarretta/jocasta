@@ -331,7 +331,7 @@
     {
       "id": "3",
       "title": "Give validate its own read-only OctoSTS identity (deferral d13; charter D-10, D-12)",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "origin": "remediation",
       "files": [
@@ -371,11 +371,62 @@
         }
       ],
       "notes": "Adopted from feat-jocasta-v1 deferral d13 at intake.",
-      "verdicts": [],
+      "verdicts": [
+        {
+          "overall": "PASS",
+          "verification": "PASS",
+          "criteria": "PASS",
+          "criteria_critical": "PASS",
+          "constraints": "PASS",
+          "quality": "PASS",
+          "no_placeholders": "PASS",
+          "no_test_weakening": "PASS",
+          "issues": [
+            "(none) Non-blocking: the new jocasta-validate.sts.yaml header says \"can read this repository and nothing else\", while the sibling policy header is plural (\"workflows\"). ac2 pins jocasta.sts.yaml as unchanged, so this is not a defect."
+          ],
+          "notes": "Verification passed: 393 tests, and validate.py on the template reported ok with 0 entries. ac1: the header pins octo-sts/app at 230a1d356f2c5a95364b84cd9119095de2a82b52 and cites four upstream paths. Each was fetched at that SHA: README.md L76 (`.github/chainguard/{name}.sts.yaml`), octosts.go L1642 (`path.Join(s.policyDirectory(), tpKey.identity+\".sts.yaml\")`), org_trusted_issuers_store.go L31 (`DefaultPolicyDir = \".github/chainguard\"`), and TrustPolicy.json, whose contents enum is read/write/admin. The filename and the `contents: read` permission agree with that evidence, and a test pins the SHA and the cited files. ac2: issuer and subject match jocasta.sts.yaml, the only permission is contents: read, the header is in the same style, and validate.yml uses identity jocasta-validate. stale-sweep.yml and jocasta.sts.yaml are untouched. ac3: continue-on-error and the token fallback expression are intact. ac4: init-connect step 5 substitutes both policies and its grep covers both. The What-init-does-not-do paragraph, README.md, template/README.md and the validate.yml comment are consistent, and the caveats are kept. ac5: EXPECTED_YAML includes the new policy, the identities are asserted per workflow, the placeholder test is per file with one PLACEHOLDER_REPO per policy, and test_init_connect_reference pins both. Constraints: no change to source checking, schema version or keys, no scripts touched, and no forbidden phrase or organization name. Test integrity: no deletions, skips or relaxed assertions, and no placeholder markers.",
+          "timestamp": "2026-12-07T22:12:30-05:00"
+        }
+      ],
       "worktree": "",
       "branch": "",
-      "drift": null,
-      "self_review": null
+      "drift": {
+        "predicted": 7,
+        "touched": 7,
+        "unpredicted": 0,
+        "ratio": 0,
+        "recorded_at": "2026-12-07T22:12:30-05:00"
+      },
+      "self_review": {
+        "applied": 2,
+        "deferred": 0,
+        "rejected": 1,
+        "recorded_at": "2026-12-07T22:12:30-05:00"
+      },
+      "dispatches": [
+        {
+          "agent_id": "abf2529814b8b3c0f",
+          "parent_agent_id": null,
+          "agent_type": "mab-harness:harness-evaluator",
+          "role": "evaluator",
+          "spawn_depth": 1,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 6,
+          "input_tokens": 12,
+          "output_tokens": 3560,
+          "cache_read_tokens": 236995,
+          "cache_creation_tokens": 63969,
+          "tool_uses": 9,
+          "started_at": "2026-12-08T03:11:39.372Z",
+          "ended_at": "2026-12-08T03:12:16.097Z",
+          "duration_ms": 36725,
+          "source": "transcript",
+          "recorded_at": "2026-12-07T22:12:30-05:00"
+        }
+      ]
     }
   ],
   "security_findings": [],
@@ -414,6 +465,18 @@
     {
       "timestamp": "2026-12-07T22:05:35-05:00",
       "note": "Wave 1 consolidated: tasks 1 and 2 merged into main (9e00b2b, d3dc131) and pushed; post-merge suite 386 passed, template validates clean. Both tasks passed first attempt; drift 5 touched of 6 predicted, 0 unpredicted, for each."
+    },
+    {
+      "timestamp": "2026-12-07T22:06:05-05:00",
+      "note": "Claimed task 3: Give validate its own read-only OctoSTS identity (deferral d13; charter D-10, D-12). Single-task wave 2, run inline by the orchestrator in the main tree."
+    },
+    {
+      "timestamp": "2026-12-07T22:11:25-05:00",
+      "note": "Task 3: added template/.github/chainguard/jocasta-validate.sts.yaml (contents read, same issuer and default-branch subject as jocasta.sts.yaml), whose header pins octo-sts/app at 230a1d3 and cites README.md L76, pkg/octosts/octosts.go L1642 (identity + \".sts.yaml\"), org_trusted_issuers_store.go L31 (DefaultPolicyDir) and octosts.TrustPolicy.json (read|write|admin); validate.yml now asks for identity jocasta-validate; init-connect step 5, its 'What init does not do' paragraph, README.md and template/README.md name both policies. Code review: applied 2 (folded a tautological identity-map test into the parametrize, fixed a now-singular section header), rejected 1 pre-existing (jocasta.sts.yaml header plural 'workflows'; ac2 pins that file unchanged)."
+    },
+    {
+      "timestamp": "2026-12-07T22:16:05-05:00",
+      "note": "Wave 2 consolidated: task 3 committed inline on main (75fd04f) after a first-attempt PASS; all planned waves complete."
     }
   ],
   "plan_review_state": {
