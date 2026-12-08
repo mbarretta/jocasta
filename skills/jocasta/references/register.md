@@ -12,7 +12,7 @@ Whether a thing has an address is usually plain from what the submitter gave. Wh
 
 Refuse with nothing written, and say what the archive holds instead of pronouncing on the thing itself:
 
-> Nothing written. The archive catalogues what it can point to: anything with an address, never the thing itself. `<what they offered>` is a file with no address, so there is no shelf for it here. Put it somewhere it can be reached and give me that address, and I will register it.
+> Nothing written. The archive catalogues what it can point to: anything with an address, never the thing itself. `<what they offered>` is a file with no address, so there is no shelf for it here. Put it where your team already reaches its files, with their own access, and give me that address, and I will register it.
 
 Vary the second sentence to name what it actually is (a pasted file, an attachment, a local path). A request to keep the file itself is refused the same way: the archive stores no assets (N-3), but it will point to wherever the file is hosted. Never deny that the asset is real; it plainly is, it simply cannot be shelved in this archive without an address. If a repo holds both a hosted service and a CLI that talks to it, each can be registered under its own address; ask which one this entry is for.
 
@@ -31,6 +31,14 @@ Ask in this order. Each question is put in plain words; the submitter is never s
 ### 1. Source address first
 
 The address is the only thing needed to begin, and it is what makes the rest of the interview short. If the caller is inside a git checkout whose `origin` is a GitHub URL and gave no address, propose that origin and confirm it; do not assume.
+
+Before anything is fetched, drafted, or normalized, check the address for credentials. The entry is committed to the registry's git history, which everyone who can read the registry can read for good, so an address that is itself an access grant must never be written (charter D-11, N-3). Two things carry credentials: userinfo (`user:secret@host`), and a query parameter that grants access by itself. The second covers signed cloud-storage URLs (`X-Amz-Signature`, `X-Amz-Credential`, `X-Goog-Signature`, an Azure SAS `sig` or `sv`/`se` pair) and share or API tokens (`token`, `access_token`, `key`, `api_key`). Anyone-with-the-link share URLs count when the link itself is the secret. When the address carries one, stop with nothing written, name the offending part by its name and never repeat its value, and ask for a stable address that relies on the reader's own access:
+
+> Nothing written. That address carries a credential (`<the userinfo or the parameter name>`), and an entry is committed to the registry's git history, where everyone who can read the registry can read it. Give me an address that works with the reader's own access, such as the plain link to the page, repo, or file without the signature or token, and I will register that.
+
+Do not strip the credential and carry on with a guess; the submitter supplies the clean address, and the check runs again on it.
+
+Never suggest making an asset public, or widening who can open it, to get past the `source` check. The check is not worth an exposure, and a reader who needs access should get it through the owner, not through this archive.
 
 Normalize the address as `references/schema.md`'s `source` rule describes; for an http(s) URL that means `https://`, no trailing slash, no `.git` suffix. For `https://github.com/{o}/{r}` read the README to draft the prose:
 
@@ -115,7 +123,13 @@ Only after the gate. Every step runs against the snapshot, never against a worki
    uv run --project "${CLAUDE_PLUGIN_ROOT}" python "${CLAUDE_PLUGIN_ROOT}/scripts/validate.py" --root <snapshot>
    ```
 
-   (or the `python3` form from SKILL.md's "Running the validator locally" section when `uv` is absent). Exit 0 continues. On exit 1, show the output verbatim, one line per failure, and fix the entry: a `name` failure goes back to the name step, a `source` failure means the URL is wrong or unreachable and the submitter must say which, a `body` failure means the draft came out empty. Re-run until it exits 0. Never bypass a failure, never add `--offline` to dodge a reachability check, and never commit a red validator; the validator is the gate (P-4, R-6), and the instance's `validate` workflow runs the same checks after the push lands, so a red validator here is a red run there.
+   (or the `python3` form from SKILL.md's "Running the validator locally" section when `uv` is absent). Exit 0 continues. On exit 1, show the output verbatim, one line per failure, and fix the entry: a `name` failure goes back to the name step, a `source` failure means the address is mistyped or the asset sits behind a login the check cannot pass (see the next paragraph), a `body` failure means the draft came out empty. Re-run until it exits 0. Never bypass a failure, never add `--offline` to dodge a reachability check, and never commit a red validator; the validator is the gate (P-4, R-6), and the instance's `validate` workflow runs the same checks after the push lands, so a red validator here is a red run there.
+
+   A `source` failure has two causes, so ask the submitter to confirm the address is typed right. If it is not, fix it and re-run. If it is right and the asset sits behind a login the check cannot pass, write nothing and say so plainly, as a case the archive cannot record yet (charter T-4, which is open and not settled here):
+
+   > Nothing written. The address is right, but `<the asset>` sits behind a login, and the archive cannot record an asset it cannot check yet (T-4). Once the archive can record it, register it again.
+
+   Never suggest making the asset public, switching on anyone-with-the-link sharing, or widening its sharing in any way to get past the check (the same rule as in the source step), and never add `--offline` to dodge it.
 
 4. **Commit** the one file, with the fixed message:
 
