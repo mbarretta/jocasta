@@ -1,8 +1,8 @@
 ---
-charter_version: "2.1"
+charter_version: "2.2"
 project: jocasta
 created: 2026-09-04
-last_amended: 2026-12-07
+last_amended: 2026-12-08
 ---
 
 # jocasta — Project Charter
@@ -129,12 +129,19 @@ Primary user: an engineer on a team that builds its own tools, at the moment the
 - **Tradeoff accepted:** Until a team sets up an organization-level policy by hand, its workflows cannot confirm that sources in its other private repositories are still there, so R-6's reachable-source gate and R-5's stale-source route do not cover those entries.
 - **Affects:** D-10, R-5, R-6, T-4.
 
+### D-13 — A source behind a sign-in is admitted, flagged `auth_required`, and checked only for a host that answers (2026-12-08, active)
+- **Decision:** An entry whose source needs a sign-in, such as a private GitHub repo or a doc or deck shared inside the team, carries `auth_required: true`, an optional boolean that means false when absent. For a flagged source, R-6's reachable-source gate passes on any HTTP answer, 401, 403 and 404 included, and fails only when nothing answers; R-5's stale-source route proposes deprecation only when the host stops answering. `register` sets the flag without asking for a private github.com repo, and elsewhere asks only after an access refusal; `search` and `show` mark the entry "needs sign-in". Every source, flagged or not, is refused when it carries a credential (userinfo, or a signature or token query parameter). The field ships under schema version 1.
+- **Rejected:** Skipping the check for flagged sources (a dead domain rots as unseen as a deleted repo); checking with whatever access the run has (it differs only under an organization-level trust policy, and adds an outcome to explain); asking every submitter whether a sign-in is needed (one more question in every interview, against P-2); leaving private-repo entries as they are today (the workflow token cannot see them, so every `validate` run fails and the weekly sweep proposes deprecating them); schema version 2 for one optional field.
+- **Tradeoff accepted:** For a flagged source the check proves only that the host is there. A deleted private repo or a moved doc behind a login looks the same as "no access" from a workflow, so it rots unseen until its owner or a reader notices (against P-1). Non-HTTP URIs stay unresolved (T-5).
+- **Affects:** R-5, R-6, P-1, P-2, P-4, D-11, D-12, T-4 (resolved), T-5 (opened).
+
 ## Open Tensions
 
 - **T-1** (open): R-1's search quality against D-2's no-index constraint. Prose search over a fetched snapshot is fine at team scale and breaks at org scale. Revisit past roughly 200 entries, or when a search stops feeling instant.
 - ~~**T-2**~~ (resolved by D-8): R-7's adoption signal is telemetry, recorded in a repo everyone can read, about an archive whose selling point is honesty. What gets recorded, by whom, and whether it is per-person or aggregate is unresolved.
 - **T-3** (open): N-6 versus reality — every real requirement will arrive from the ClickHouse instance, and the pull to encode its habits in the public machinery is constant.
-- **T-4** (open): D-11's any-address scope against R-6's reachable-source gate and R-5's stale-source route. Auth-gated documents and non-HTTP URIs cannot be checked from a workflow, so either they skip the check and can rot unseen (against P-1), or they fail it and cannot be registered.
+- ~~**T-4**~~ (resolved by D-13; non-HTTP URIs carried to T-5): D-11's any-address scope against R-6's reachable-source gate and R-5's stale-source route. Auth-gated documents and non-HTTP URIs cannot be checked from a workflow, so either they skip the check and can rot unseen (against P-1), or they fail it and cannot be registered.
+- **T-5** (open): D-11's any-address scope against R-6's reachable-source gate, for non-HTTP URIs (carried from T-4 when D-13 settled sources behind a sign-in). They cannot be checked from a workflow, so either they skip the check and can rot unseen (against P-1), or they fail it and cannot be registered.
 
 ## Revision History
 
@@ -144,3 +151,4 @@ Primary user: an engineer on a team that builds its own tools, at the moment the
 | 1.1 | 2026-09-07 | Added D-8, D-9, D-10; resolved T-2 (reconcile feat-jocasta-v1; D-10 revised with the user toward short-lived credentials). |
 | 2.0 | 2026-12-07 | Re-founding (D-11): any asset with a URL or URI may be registered; D-4 superseded, N-4 retired, N-3 and P-6 sharpened, T-4 opened. |
 | 2.1 | 2026-12-07 | D-12 recorded, narrowing D-10's private-source clause (drift review dr4). |
+| 2.2 | 2026-12-08 | D-13 recorded: sources behind a sign-in are admitted with `auth_required`; T-4 resolved, its non-HTTP half carried to T-5. |
