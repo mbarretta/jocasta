@@ -9,7 +9,7 @@ open pull requests for; the closing paragraph must not promise that the
 workflow token alone is enough, and must describe the short-lived-token route
 (charter D-10: the OctoSTS App, never a stored personal access token) for a
 caller who cannot change the setting; ``init`` must substitute and grep-check
-the trust policy's repo placeholder alongside the team one; and ``connect``
+the trust policies' owner, name, and ID placeholders alongside the team one; and ``connect``
 must keep pointing at the right ``init`` steps by number once a step is
 inserted.
 """
@@ -32,7 +32,7 @@ PERMISSIONS_CALL = (
 OCTO_STS_APP = "https://github.com/apps/octo-sts"
 STS_POLICY = ".github/chainguard/jocasta.sts.yaml"
 # Charter D-12, deferral d13: validate's own read-only policy, which carries
-# PLACEHOLDER_REPO too.
+# the same instance markers as the sweep's.
 STS_VALIDATE_POLICY = ".github/chainguard/jocasta-validate.sts.yaml"
 STS_POLICIES = (STS_POLICY, STS_VALIDATE_POLICY)
 # The standing credential D-10 rejects; assembled so this file is not a hit.
@@ -89,16 +89,59 @@ def test_init_steps_are_consecutive_and_connect_cites_them_by_the_right_number()
     assert not re.findall(rf"`init` step (?!{config}\b|{snapshot}\b)\d+", connect), connect
 
 
-def test_init_substitutes_and_grep_checks_both_placeholders():
+SUBJECT_MARKERS = (
+    "PLACEHOLDER_OWNER_LOGIN",
+    "PLACEHOLDER_OWNER_ID",
+    "PLACEHOLDER_REPO_NAME",
+    "PLACEHOLDER_REPO_ID",
+)
+WORKFLOW_MARKER = "PLACEHOLDER_WORKFLOW_REPO"
+
+
+def _replace_step_body() -> str:
     steps = _numbered_steps(_section(_text(), r"`init "))
     (body,) = [b for _, title, b in steps if title.lower().startswith("replace the placeholders")]
+    return body
+
+
+def test_init_substitutes_and_grep_checks_every_placeholder():
+    body = _replace_step_body()
     assert "PLACEHOLDER_TEAM" in body and "`jocasta.yaml`" in body, body
-    assert "PLACEHOLDER_REPO" in body, body
     for policy in STS_POLICIES:
         assert f"`{policy}`" in body, f"the substitution step does not name {policy}"
-    assert "<org>/<name>" in body, body
-    # One grep covers both markers, so neither can leak into the initial commit.
+    # One grep covers every marker, so none can leak into the initial commit.
     assert re.search(r"grep -rn PLACEHOLDER_ <workdir>", body), body
+
+
+def test_init_reads_owner_and_repo_ids_from_the_api_not_from_what_was_typed():
+    body = _replace_step_body()
+    # Security finding sec1 and the immutable subject: owner login, owner ID,
+    # repository name and repository ID all come from one `gh api` call after
+    # the repo exists, never from the user's typing (a case or ID mismatch
+    # makes every exchange fail quietly).
+    assert "gh api repos/<org>/<name>" in body, body
+    for field in (".owner.login", ".owner.id", ".name", ".id"):
+        assert field in body, f"the lookup does not read {field}"
+    assert re.search(r"never as typed", body), body
+    # Why, in plain words: the immutable subject and the quiet failure.
+    assert "July 15, 2026" in body and "immutable subject" in body, body
+    assert re.search(r"fail(s)? quietly", body), body
+
+
+def test_init_writes_the_subject_and_the_escaped_workflow_pattern_into_both_policies():
+    body = _replace_step_body()
+    for marker in SUBJECT_MARKERS:
+        assert f"`{marker}`" in body, f"the substitution step does not name {marker}"
+    assert "repo:<owner>@<owner-id>/<name>@<repo-id>:ref:refs/heads/main" in body, body
+    # The job_workflow_ref pattern: owner/name with every `.` backslash-escaped,
+    # and the single quotes left alone so YAML keeps exactly one backslash.
+    assert f"`{WORKFLOW_MARKER}`" in body and "`job_workflow_ref`" in body, body
+    assert "`<owner>/<name>`" in body, body
+    assert re.search(r"backslash before every `\.`", body), body
+    assert "my\\.repo" in body, body
+    assert "single quotes" in body, body
+    # The old name-only placeholder is gone from the instructions.
+    assert not re.search(r"PLACEHOLDER_REPO\b", body), body
 
 
 def test_init_offers_the_octo_sts_app_as_an_optional_step_and_says_what_it_buys():
@@ -119,6 +162,11 @@ def test_what_init_does_not_do_describes_the_short_lived_token_model():
     # Each workflow's policy is named with what it grants (charter D-12).
     assert re.search(r"`jocasta-validate\.sts\.yaml`[^.]*`validate`[^.]*read", paragraph), paragraph
     assert re.search(r"`jocasta\.sts\.yaml`[^.]*`stale-sweep`[^.]*write", paragraph), paragraph
+    # Each policy admits only its own workflow file on `main`, the subject is
+    # pinned to the repository's IDs, and a failed exchange falls back.
+    assert "only its own workflow file running on `main`" in paragraph, paragraph
+    assert "`job_workflow_ref`" in paragraph and "owner and repository IDs" in paragraph, paragraph
+    assert "falls back to the workflow token" in paragraph, paragraph
     # A PAT is discouraged, not documented as a route.
     assert re.search(r"personal access token", paragraph), paragraph
     assert RETIRED_SECRET not in paragraph
