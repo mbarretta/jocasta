@@ -721,7 +721,7 @@
     {
       "id": "qual-q1",
       "title": "Show each candidate's kind in search and show output (quality q1; charter D-11, R-1)",
-      "status": "in_progress",
+      "status": "complete",
       "depends_on": [],
       "origin": "remediation",
       "kind": "improve",
@@ -751,13 +751,111 @@
         }
       ],
       "notes": "Remediation for quality finding q1. The D-13 follow-up plan will add a 'needs sign-in' marker to the same template; keep the new line in the template's existing style so that marker can sit beside `source` later.",
-      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-d11-task-qual-q1",
-      "branch": "harness/improve-d11-asset-kinds/task-qual-q1"
+      "worktree": "",
+      "branch": "",
+      "verdicts": [
+        {
+          "overall": "PASS",
+          "verification": "PASS",
+          "criteria": "PASS",
+          "criteria_critical": "PASS",
+          "constraints": "PASS",
+          "quality": "PASS",
+          "no_placeholders": "PASS",
+          "no_test_weakening": "PASS",
+          "issues": [
+            "(none)"
+          ],
+          "notes": "The kind: <kind> line and its rule are in the search output template and both worked examples, and show now states that its frontmatter output includes kind. Prose says asset where it means any registered asset; pinned wording and the fit-first ranking line are unchanged. Four new tests pin this, and no test was deleted or loosened. uv run pytest -q passed (415) and the template validated clean. Each plan constraint was checked against the two-file diff and a grep of the added lines.",
+          "timestamp": "2026-12-09T09:03:35-05:00"
+        }
+      ],
+      "drift": {
+        "predicted": 2,
+        "touched": 2,
+        "unpredicted": 0,
+        "ratio": 0,
+        "recorded_at": "2026-12-09T09:03:36-05:00"
+      },
+      "self_review": {
+        "applied": 1,
+        "deferred": 0,
+        "rejected": 0,
+        "recorded_at": "2026-12-09T09:03:36-05:00"
+      },
+      "dispatches": [
+        {
+          "agent_id": "a0c508148048b6e01",
+          "parent_agent_id": null,
+          "agent_type": "mab-harness:harness-task-runner",
+          "role": "task_runner",
+          "spawn_depth": 1,
+          "attempt": null,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 8,
+          "input_tokens": 22,
+          "output_tokens": 4770,
+          "cache_read_tokens": 403913,
+          "cache_creation_tokens": 75508,
+          "tool_uses": 6,
+          "started_at": "2026-12-09T14:00:33.010Z",
+          "ended_at": "2026-12-09T14:03:01.407Z",
+          "duration_ms": 148397,
+          "source": "transcript",
+          "recorded_at": "2026-12-09T09:03:36-05:00"
+        },
+        {
+          "agent_id": "a61df8507e57b1de6",
+          "parent_agent_id": "a0c508148048b6e01",
+          "agent_type": "mab-harness:harness-implementer",
+          "role": "implementer",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 10,
+          "input_tokens": 22,
+          "output_tokens": 6216,
+          "cache_read_tokens": 445223,
+          "cache_creation_tokens": 57996,
+          "tool_uses": 10,
+          "started_at": "2026-12-09T14:00:46.840Z",
+          "ended_at": "2026-12-09T14:02:13.516Z",
+          "duration_ms": 86676,
+          "source": "transcript",
+          "recorded_at": "2026-12-09T09:03:36-05:00"
+        },
+        {
+          "agent_id": "a5ca263d2b7245507",
+          "parent_agent_id": "a0c508148048b6e01",
+          "agent_type": "mab-harness:harness-evaluator",
+          "role": "evaluator",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 4,
+          "input_tokens": 8,
+          "output_tokens": 2366,
+          "cache_read_tokens": 89308,
+          "cache_creation_tokens": 39825,
+          "tool_uses": 6,
+          "started_at": "2026-12-09T14:02:19.471Z",
+          "ended_at": "2026-12-09T14:02:52.435Z",
+          "duration_ms": 32964,
+          "source": "transcript",
+          "recorded_at": "2026-12-09T09:03:36-05:00"
+        }
+      ]
     },
     {
       "id": "qual-q2",
       "title": "Finish D-11's tool-to-asset wording, align register.md's login-gated text with charter D-13, and fix the policy-header and blank-line nits (quality q2, q3, q4, q5)",
-      "status": "in_progress",
+      "status": "complete",
       "depends_on": [],
       "origin": "remediation",
       "kind": "improve",
@@ -805,8 +903,106 @@
         }
       ],
       "notes": "Remediation for quality findings q2, q3, q4 and q5, combined into one task because q2 and q3 both edit register.md and the rest are one-line fixes. Neither search.md nor voice.md is in scope: qual-q1 owns search.md. The D-13 follow-up plan will replace register.md's login-gated refusal with auth_required, so keep that text short.",
-      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-d11-task-qual-q2",
-      "branch": "harness/improve-d11-asset-kinds/task-qual-q2"
+      "worktree": "",
+      "branch": "",
+      "verdicts": [
+        {
+          "overall": "PASS",
+          "verification": "PASS",
+          "criteria": "PASS",
+          "criteria_critical": "PASS",
+          "constraints": "PASS",
+          "quality": "PASS",
+          "no_placeholders": "PASS",
+          "no_test_weakening": "PASS",
+          "issues": [
+            "(none blocking) ac2: register.md also changed \"(T-4 is open)\" to \"(T-5 is open)\" in the admission paragraph. No AC asked for this, but it is correct per charter D-13 and T-5, and no test breaks."
+          ],
+          "notes": "ac1-ac4 are done in the committed diff. The only test edits are two deliberate ones in test_register_reference.py: \"asset\" wording, and the login case now citing D-13. Non-test edits are prose, plus a header comment in jocasta-validate.sts.yaml whose YAML values are unchanged.",
+          "timestamp": "2026-12-09T09:04:30-05:00"
+        }
+      ],
+      "drift": {
+        "predicted": 11,
+        "touched": 9,
+        "unpredicted": 0,
+        "ratio": 0,
+        "recorded_at": "2026-12-09T09:04:30-05:00"
+      },
+      "self_review": {
+        "applied": 1,
+        "deferred": 0,
+        "rejected": 0,
+        "recorded_at": "2026-12-09T09:04:30-05:00"
+      },
+      "dispatches": [
+        {
+          "agent_id": "aa7116c10445fac9e",
+          "parent_agent_id": null,
+          "agent_type": "mab-harness:harness-task-runner",
+          "role": "task_runner",
+          "spawn_depth": 1,
+          "attempt": null,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 7,
+          "input_tokens": 20,
+          "output_tokens": 6519,
+          "cache_read_tokens": 326067,
+          "cache_creation_tokens": 67886,
+          "tool_uses": 4,
+          "started_at": "2026-12-09T14:00:33.018Z",
+          "ended_at": "2026-12-09T14:03:31.299Z",
+          "duration_ms": 178281,
+          "source": "transcript",
+          "recorded_at": "2026-12-09T09:04:31-05:00"
+        },
+        {
+          "agent_id": "a2123e3a0be855170",
+          "parent_agent_id": "aa7116c10445fac9e",
+          "agent_type": "mab-harness:harness-implementer",
+          "role": "implementer",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 16,
+          "input_tokens": 34,
+          "output_tokens": 10436,
+          "cache_read_tokens": 1025203,
+          "cache_creation_tokens": 75207,
+          "tool_uses": 17,
+          "started_at": "2026-12-09T14:00:48.582Z",
+          "ended_at": "2026-12-09T14:02:33.153Z",
+          "duration_ms": 104571,
+          "source": "transcript",
+          "recorded_at": "2026-12-09T09:04:31-05:00"
+        },
+        {
+          "agent_id": "a823306799dc59c06",
+          "parent_agent_id": "aa7116c10445fac9e",
+          "agent_type": "mab-harness:harness-evaluator",
+          "role": "evaluator",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 6,
+          "input_tokens": 12,
+          "output_tokens": 3162,
+          "cache_read_tokens": 171287,
+          "cache_creation_tokens": 39407,
+          "tool_uses": 7,
+          "started_at": "2026-12-09T14:02:38.683Z",
+          "ended_at": "2026-12-09T14:03:15.219Z",
+          "duration_ms": 36536,
+          "source": "transcript",
+          "recorded_at": "2026-12-09T09:04:31-05:00"
+        }
+      ]
     }
   ],
   "security_findings": [
@@ -843,10 +1039,10 @@
   ],
   "quality_findings": [
     {
-      "status": "remediation-pending",
+      "status": "remediated",
       "justification": "",
       "remediation_task_id": "qual-q1",
-      "remediated_at": null,
+      "remediated_at": "2026-12-09T09:24:53-05:00",
       "discovered_at": "2026-12-08T17:16:49-05:00",
       "id": "q1",
       "severity": "medium",
@@ -858,10 +1054,10 @@
       "confidence": "high"
     },
     {
-      "status": "remediation-pending",
+      "status": "remediated",
       "justification": "",
       "remediation_task_id": "qual-q2",
-      "remediated_at": null,
+      "remediated_at": "2026-12-09T09:24:53-05:00",
       "discovered_at": "2026-12-08T17:16:49-05:00",
       "id": "q2",
       "severity": "medium",
@@ -873,10 +1069,10 @@
       "confidence": "medium"
     },
     {
-      "status": "remediation-pending",
+      "status": "remediated",
       "justification": "",
       "remediation_task_id": "qual-q2",
-      "remediated_at": null,
+      "remediated_at": "2026-12-09T09:24:53-05:00",
       "discovered_at": "2026-12-08T17:16:49-05:00",
       "id": "q3",
       "severity": "low",
@@ -888,10 +1084,10 @@
       "confidence": "medium"
     },
     {
-      "status": "remediation-pending",
+      "status": "remediated",
       "justification": "",
       "remediation_task_id": "qual-q2",
-      "remediated_at": null,
+      "remediated_at": "2026-12-09T09:24:53-05:00",
       "discovered_at": "2026-12-08T17:16:49-05:00",
       "id": "q4",
       "severity": "low",
@@ -903,10 +1099,10 @@
       "confidence": "high"
     },
     {
-      "status": "remediation-pending",
+      "status": "remediated",
       "justification": "",
       "remediation_task_id": "qual-q2",
-      "remediated_at": null,
+      "remediated_at": "2026-12-09T09:24:54-05:00",
       "discovered_at": "2026-12-08T17:16:50-05:00",
       "id": "q5",
       "severity": "low",
@@ -1008,6 +1204,18 @@
     {
       "timestamp": "2026-12-09T09:00:10-05:00",
       "note": "Dispatched task qual-q2 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-d11-task-qual-q2"
+    },
+    {
+      "timestamp": "2026-12-09T09:03:37-05:00",
+      "note": "[qual-q1 attempt 1] Added a kind line to search.md's output template, its rule and both worked examples; show states that its output includes kind; prose that means any asset now says asset; four pinning tests. TASKREPORT validated; PASS on the first attempt (438edc8). The orchestrator re-ran the suite in the worktree with a checked exit status, because the evaluator had read the pass count through tail."
+    },
+    {
+      "timestamp": "2026-12-09T09:04:31-05:00",
+      "note": "[qual-q2 attempt 1] Changed 'tool' to 'asset' in schema.md, register.md, SKILL.md and both READMEs (template heading now '# Asset registry'), keeping pinned phrases. register.md's login-gated text now cites D-13 and says up front that such an asset cannot be recorded yet; the scheme caveat cites T-5. Fixed the validate policy header and the missing init-connect.md blank line. TASKREPORT validated; PASS on the first attempt (d41c89b); the orchestrator re-ran the worktree suite (411 passed)."
+    },
+    {
+      "timestamp": "2026-12-09T09:24:54-05:00",
+      "note": "Wave 4 consolidated: qual-q1 and qual-q2 merged into main (632bd01, 286b227); post-merge suite 415 passed with a checked exit status, template validates clean; q1-q5 remediated."
     }
   ],
   "plan_review_state": {
