@@ -265,7 +265,10 @@ def _check_source(rel: str, source: object, *, offline: bool, reachability: Reac
     if credential is not None:
         return [_line(rel, "source", jc.credential_failure(credential))]
     if not jc.is_http_url(source):
-        return [_line(rel, "source", f"{source!r} is not an http(s) URL")]
+        quoted = jc.quotable_source(source)
+        if quoted is None:  # contains `@`: it may hold userinfo, so it is not printed (D-13, P-4)
+            return [_line(rel, "source", "is not an http(s) URL (not quoted: it contains `@`)")]
+        return [_line(rel, "source", f"{quoted} is not an http(s) URL")]
     if offline:
         return []
     ok, reason = jc.check_source(source, auth_required=auth_required, reachability=reachability)

@@ -428,6 +428,10 @@ SECRET = "s3cr3t-VALUE-9f2c"
         (f"https:/alice:{SECRET}@example.com/x", "userinfo"),
         (f"https:alice:{SECRET}@example.com/x", "userinfo"),
         (f"https://alice:{SECRET}@[::1/x", "userinfo"),
+        (f"//alice:{SECRET}@[::1/x", "userinfo"),
+        (f'"ht\\ttps://alice:{SECRET}@[::1/x"', "userinfo"),  # a YAML double-quoted scalar: \t is a real tab once parsed
+        (f"https://example.com/#/share?token={SECRET}", "`token`"),
+        (f"https://example.com/#!/x?access_token={SECRET}", "`access_token`"),
     ],
 )
 def test_credential_bearing_source_is_skipped_never_probed_and_never_printed(instance, use_gh, capsys, url, part, flag):
@@ -466,6 +470,25 @@ def test_unparseable_source_is_skipped_with_an_ordinary_line_not_a_traceback(ins
     assert sleeps == [] and gh.writes == []
     assert "odd-tool: skipped; source 'https://[::1/x' is not an http(s) URL" in captured.out
     assert "Traceback" not in captured.out + captured.err
+
+
+@pytest.mark.parametrize("url, quoted", [(f"ftp:/user:{SECRET}@host/x", False), ("mailto:someone@example.com", False), ("htps://github.com/x", True)])
+def test_non_http_source_is_quoted_only_when_it_has_no_at(instance, use_gh, capsys, url, quoted):
+    instance.write_entry("odd-tool", entry_text("odd-tool", source=url))
+    instance.write_entry("live-tool", entry_text("live-tool"))
+    instance.commit_and_push()
+    gh = use_gh(FakeGh())
+    probe = FakeReachability({source("live-tool"): [UP]})
+
+    rc, _ = sweep(instance, probe)
+
+    captured = capsys.readouterr()
+    assert rc == 0 and probe.calls == [source("live-tool")] and gh.writes == []
+    line = next(l for l in captured.out.splitlines() if l.startswith("odd-tool:"))
+    assert line.startswith("odd-tool: skipped; source ") and "is not an http(s) URL" in line
+    assert (repr(url) in line) is quoted
+    for text in (captured.out, captured.err):
+        assert SECRET not in text and ("someone" not in text or quoted)
 
 
 @pytest.mark.parametrize("url", ["https://[::1/x#token", "https://example.com/docs#L10-L20", "https://example.com/docs#json=abc,KEY"])
