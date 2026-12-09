@@ -1,8 +1,8 @@
 {
   "charter_path": "CHARTER.md",
   "last_reconcile": {
-    "at": "2026-12-09T14:10:49-05:00",
-    "plan_slug": "feat-auth-required-sources",
+    "at": "2026-12-09T14:42:29-05:00",
+    "plan_slug": "improve-credential-gate",
     "amendments": []
   },
   "last_drift_review": {
