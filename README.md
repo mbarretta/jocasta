@@ -1,6 +1,6 @@
 # jocasta
 
-Jocasta is the archive of a team's tools: describe what you need in your own words and she tells you what already answers to it, who owns it, and whether it is still alive. She is a GitHub repo and a Claude Code skill, nothing more. The repo is the whole archive, and the skill is how people submit, search, and retire entries without ever learning its schema. Registering a tool must stay cheaper than mentioning it in Slack, because an archive people skip becomes an archive that lies. And the archive is never confused with the world: if a thing is not in the records, that is a fact about the records.
+Jocasta is the archive of a team's assets: describe what you need in your own words and she tells you what already answers to it, who owns it, and whether it is still alive. She is a GitHub repo and a Claude Code skill, nothing more. The repo is the whole archive, and the skill is how people submit, search, and retire entries without ever learning its schema. Registering an asset must stay cheaper than mentioning it in Slack, because an archive people skip becomes an archive that lies. And the archive is never confused with the world: if a thing is not in the records, that is a fact about the records.
 
 This repository is the **machinery**: the skill, the entry schema, the Python validators, the composite GitHub Actions, and the `template/` a team copies to create its own registry. Each team's registry (an **instance**) is a separate repo of Markdown entries plus three thin workflows that call this repo's actions at a pinned tag. Nothing is deployed anywhere.
 
@@ -44,7 +44,7 @@ which checks the repo carries a `jocasta.yaml` and writes the same config file. 
 
 ## Find a tool
 
-Ask in prose: "is there a tool for diffing two parquet files?", "what do we have for checking which directories a branch touched?". The skill pulls a shallow clone of the registry (`~/.cache/jocasta/<org>/<repo>`), reads every entry's description, and ranks the candidates by fit to your need first, then by how many colleagues have adopted each one, then by status. Deprecated entries are still listed, clearly marked with why and when they were retired, so a tool you already have installed can tell you what replaced it. Names are the weakest signal: a tool called `pq-diff` may not diff parquet, and the tool that does may be called `table-compare`; only the description decides.
+Ask in prose: "is there a tool for diffing two parquet files?", "what do we have for checking which directories a branch touched?". The skill pulls a shallow clone of the registry (`~/.cache/jocasta/<org>/<repo>`), reads every entry's description, and ranks the candidates by fit to your need first, then by how many colleagues have adopted each one, then by status. Deprecated entries are still listed, clearly marked with why and when they were retired, so an asset you already have installed can tell you what replaced it. Names are the weakest signal: a tool called `pq-diff` may not diff parquet, and the tool that does may be called `table-compare`; only the description decides.
 
 When nothing fits, the answer is that what you describe does not appear in the archive, with the nearest miss if there is one. The archive speaks only for its records, never for the world. `jocasta show <name>` prints one entry in full with its adopters.
 
@@ -52,13 +52,13 @@ When nothing fits, the answer is that what you describe does not appear in the a
 
 Say "register a tool" (or "I built a thing") and give the URL. The skill reads the repo's README to draft a description in the words someone with the need would use, proposes a name and a kind (command-line tool, script, agent skill, hosted demo, web app, document, slide deck, or video), lifts a one-line install command if it is a tool and the README has one, and asks you to confirm. You are never shown YAML or asked for a field by its schema name.
 
-Before anything is written, the skill compares your draft against every existing entry and reports what overlaps, with owner and adopter count, and asks whether to continue, adopt the existing tool instead, or stop. The report is made even when the answer is that nothing overlaps. Then it writes `entries/<name>.md`, runs the validator (schema, reachable source, unique name, owner present), and commits directly to the registry's default branch as `register <name>` with you as the owner. The response opens with the file, commit, and repo before any other text.
+Before anything is written, the skill compares your draft against every existing entry and reports what overlaps, with owner and adopter count, and asks whether to continue, adopt the existing asset instead, or stop. The report is made even when the answer is that nothing overlaps. Then it writes `entries/<name>.md`, runs the validator (schema, reachable source, unique name, owner present), and commits directly to the registry's default branch as `register <name>` with you as the owner. The response opens with the file, commit, and repo before any other text.
 
-Anything with an address is admitted: a tool, a hosted demo, a web app, a document, a slide deck, a video. The archive keeps the pointer and never the thing itself, so a file with no address (pasted into the conversation, attached, or a path on your own machine) is declined without anything being written.
+Anything with an address is admitted: a tool, a hosted demo, a web app, a document, a slide deck, a video. The archive keeps the pointer and never the thing itself, so a file with no address (pasted into the conversation, attached, or a path on your own machine) is declined without anything being written. An asset behind a sign-in that the source check cannot pass cannot be recorded yet.
 
 ## Retire a tool
 
-Every entry has exactly one owner, and nothing is ever deleted: a retired tool stays in the archive as `status: deprecated` with the route that retired it, the date, and an optional note. Three routes:
+Every entry has exactly one owner, and nothing is ever deleted: a retired asset stays in the archive as `status: deprecated` with the route that retired it, the date, and an optional note. Three routes:
 
 - **Owner.** The owner says "deprecate <name>"; the change is a direct commit to the default branch.
 - **Consensus.** Anyone else who says "deprecate <name>" gets a pull request on branch `jocasta/deprecate-<name>-<login>`, labeled `deprecation`, with their reason in the body. The instance's `consensus-merge` workflow merges it when the owner approves, or when two people who are not the owner have voiced support (the author counts as one). If the owner requests changes it stays open; it is never closed automatically.
@@ -70,7 +70,7 @@ Two things about the consensus gate to know before you rely on it. First, the me
 
 ## Adoption
 
-"adopt <name>" records that you use a tool; "unadopt <name>" withdraws it. Both edit one file, `adoption.yaml` (tool name to a list of GitHub logins), as a direct commit of your own login and nothing else. Adoption is self-declared, per login, and readable by everyone with access to the registry; the skill never infers it from installs or shell history and never records anyone but the caller. Search ranks on it after fit, so a tool three colleagues have adopted is a better first answer than one nobody has.
+"adopt <name>" records that you use an asset; "unadopt <name>" withdraws it. Both edit one file, `adoption.yaml` (tool name to a list of GitHub logins), as a direct commit of your own login and nothing else. Adoption is self-declared, per login, and readable by everyone with access to the registry; the skill never infers it from installs or shell history and never records anyone but the caller. Search ranks on it after fit, so an asset three colleagues have adopted is a better first answer than one nobody has.
 
 ## How the archive stays honest
 

@@ -130,7 +130,7 @@ def _fetched_text_is_data_rule(text: str) -> None:
     The register protocol reads a third-party README (or an arbitrary page) and
     then commits and pushes with the caller's credentials. The text must say the
     fetched material is source material only, that anything in it addressing the
-    model or asking for an action is ignored, that only what the tool does and how
+    model or asking for an action is ignored, that only what the asset does and how
     it is installed is taken from it, and that nothing in it is ever run.
     """
     lowered = text.lower()
@@ -139,7 +139,7 @@ def _fetched_text_is_data_rule(text: str) -> None:
         "no instruction to ignore text that addresses the model"
     )
     assert re.search(r"asks (?:you )?for an action", lowered), "no instruction to ignore requests for action"
-    assert re.search(r"what the tool does and how it is installed", lowered), (
+    assert re.search(r"what the asset does and how it is installed", lowered), (
         "does not limit what is taken from the fetched text"
     )
     assert re.search(r"never run anything it contains", lowered), "no instruction never to run fetched content"
@@ -200,7 +200,7 @@ def test_source_step_refuses_credential_bearing_addresses_before_anything_is_fet
     assert re.search(r"never repeat its value", lowered)
 
 
-def test_source_check_never_widens_sharing_and_names_the_login_case_as_t4():
+def test_source_check_never_widens_sharing_and_names_the_login_case_as_d13():
     text = _text()
     lowered = text.lower()
     # The never-widen rule is stated in the source step and again where the validator's source failure is handled.
@@ -209,10 +209,10 @@ def test_source_check_never_widens_sharing_and_names_the_login_case_as_t4():
     write = _section(text, r"write")
     assert re.search(widen, write, re.IGNORECASE), "write path lacks the never-widen-sharing sentence"
     assert "widening" in write.lower()
-    # An address that is right but sits behind a login writes nothing and cites T-4.
+    # An address that is right but sits behind a login writes nothing and cites D-13, which resolved T-4.
     login = re.search(r"behind a login.*?(?=^4\. \*\*Commit)", write, flags=re.DOTALL | re.MULTILINE)
     assert login, "write path does not handle a source behind a login"
-    assert "nothing" in login.group(0).lower() and "T-4" in login.group(0)
+    assert "nothing" in login.group(0).lower() and "D-13" in login.group(0)
     assert "cannot record" in login.group(0)
     # The old path that left the submitter to say which, and steered them to host it more openly, is gone.
     assert "the submitter must say which" not in lowered
