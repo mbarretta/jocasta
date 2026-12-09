@@ -16,7 +16,7 @@ Search takes a need in the words the person actually used and returns ranked can
 
 1. **Read everything.** Open every `entries/*.md` in the snapshot except `entries/README.md`, and open `adoption.yaml`. There is no index and no shortlist step; the whole archive is the input. If an entry's frontmatter does not parse, keep going with the rest and say at the end which file you could not read.
 
-2. **Judge fit, entry by entry.** For each entry, read the prose body first and the frontmatter second, and decide how well the tool answers the stated need. Fit is a judgment about what the tool does and when someone would reach for it, drawn from the body's own description of what it is and what it is not. `kind` and `install` are supporting context; the `name` is the weakest signal of all. **Never keyword-match names alone.** A tool called `pq-diff` may not diff parquet, and the tool that does may be called `table-compare`; only the body can tell you. A need phrased in different vocabulary from the body still fits if the described behavior matches. Discard entries with no real fit; "shares a word with the question" is not fit.
+2. **Judge fit, entry by entry.** For each entry, read the prose body first and the frontmatter second, and decide how well the asset answers the stated need. Fit is a judgment about what the asset does and when someone would reach for it, drawn from the body's own description of what it is and what it is not. `kind` and `install` are supporting context; the `name` is the weakest signal of all. **Never keyword-match names alone.** An asset called `pq-diff` may not diff parquet, and the asset that does may be called `table-compare`; only the body can tell you. A need phrased in different vocabulary from the body still fits if the described behavior matches. Discard entries with no real fit; "shares a word with the question" is not fit.
 
 3. **Rank the survivors** by, in this order:
    1. **Fit**, as judged in step 2. This dominates: a well-fitting tool nobody has adopted outranks a poorly-fitting tool everyone uses.
@@ -25,14 +25,15 @@ Search takes a need in the words the person actually used and returns ranked can
 
 4. **Present the candidates** in rank order using the output template below. Show every entry with real fit, usually one to five. Do not pad the list with weak matches to look thorough, and do not truncate a genuinely close second to look decisive. When nothing survives step 2, use the empty-result wording.
 
-What search never does: it never asserts that a tool with the needed behavior is absent from the world, only from the records; it never ranks on the caller's own adoption, on the owner's identity, or on `registered` date; and it never invents a summary a body does not support.
+What search never does: it never asserts that an asset with the needed behavior is absent from the world, only from the records; it never ranks on the caller's own adoption, on the owner's identity, or on `registered` date; and it never invents a summary a body does not support.
 
 ## Output template
 
 One block per candidate, in rank order. Every line comes from the entry or from `adoption.yaml`; nothing is paraphrased into character.
 
 ```
-1. `<name>` — <one line: what the tool does, taken from the first sentence of the body>
+1. `<name>` — <one line: what the asset does, taken from the first sentence of the body>
+   kind: <kind>
    owner: `<login>`                       (or: owner: unowned)
    status: active                         (or: status: deprecated — retired by its owner on <date>: <note>)
    adopters: <N>
@@ -44,6 +45,7 @@ Rules for each line:
 
 - **name**: the frontmatter `name`, in backticks. It is also the argument to `show`, `adopt`, and every other mode, so it is quoted exactly.
 - **what**: one line, drawn from the body, in the body's words trimmed to a sentence. Not the name restated, not your guess at the purpose.
+- **kind**: the frontmatter `kind` verbatim, one of `cli`, `script`, `skill`, `demo`, `app`, `doc`, `deck`, `video`. It tells the reader, before they open the source, whether they will run (`cli`, `script`, `skill`), open (`demo`, `app`), or read or watch (`doc`, `deck`, `video`) the asset. Show the value as written; do not translate it into a verb or leave it out for any kind (charter R-1, D-11).
 - **owner**: the `owner` login. When the frontmatter has `owner: ~`, write `unowned` (never "orphaned" or "abandoned"; the entry is active and anyone may `claim` it).
 - **status**: `active`, or `deprecated` followed by the route in words and the date from the `deprecated` block: `retired by its owner on <date>`, `retired by consensus on <date>`, or `retired because its source no longer answers, on <date>`. Append the `note` after a colon when there is one. A deprecated entry is never dropped from the list and never shown without this marking (charter R-5); the reader must be able to see at a glance that it is retired and why.
 - **adopters**: the count of logins under the name in `adoption.yaml`; `0` when the name is not there.
@@ -56,6 +58,7 @@ Worked example, against the need "which parts of the repo did this branch touch"
 
 ```
 1. `example-cli` — Lists the files in a directory tree that changed since a given git ref and groups them by top-level directory.
+   kind: cli
    owner: `alice`
    status: active
    adopters: 2
@@ -63,6 +66,7 @@ Worked example, against the need "which parts of the repo did this branch touch"
    install: `brew install example-org/tap/example-cli`
 
 2. `legacy-script` — Prints the top-level directories a branch touched, one per line.
+   kind: script
    owner: `bob`
    status: deprecated — retired by its owner on 2026-08-15: Superseded by example-cli, which handles nested directories.
    adopters: 1
@@ -83,7 +87,7 @@ Then, when there is a nearest miss worth naming, one line for it in the output-t
 
 The full response for a need with no near miss is therefore two lines. The full response with one near miss is the sentence, the candidate block, and the invitation. Nothing more.
 
-The wording is deliberate. The phrase "does not exist" is forbidden in every mode (SKILL.md, Voice; charter R-8, D-7); the archive knows its records and nothing else, and an empty search means the records are silent, not that the world is. Do not soften it into "I couldn't find" (which implies the search failed) or harden it into "there is no tool for" (which claims knowledge of the world).
+The wording is deliberate. The phrase "does not exist" is forbidden in every mode (SKILL.md, Voice; charter R-8, D-7); the archive knows its records and nothing else, and an empty search means the records are silent, not that the world is. Do not soften it into "I couldn't find" (which implies the search failed) or harden it into "there is no asset for" (which claims knowledge of the world).
 
 ## `show <name>`
 
@@ -91,7 +95,7 @@ Prints one entry in full and who has adopted it. After the snapshot refresh:
 
 1. Look for `entries/<name>.md`. Match the name exactly; names are kebab-case and case-sensitive.
 2. If the file is present, print, in this order:
-   - the frontmatter, as a fenced `yaml` block, byte for byte as written in the file (including `owner: ~` for a released entry and the whole `deprecated` block when there is one);
+   - the frontmatter, as a fenced `yaml` block, byte for byte as written in the file, which includes `kind` along with every other key (including `owner: ~` for a released entry and the whole `deprecated` block when there is one);
    - the body, as written;
    - the adopters: the list of logins under `<name>` in `adoption.yaml`, one per line, or the line `adopters: none recorded` when the name is absent from the file.
 
@@ -100,7 +104,7 @@ Prints one entry in full and who has adopted it. After the snapshot refresh:
 
    > `<name>` does not appear in the archive.
 
-   Then, when the archive holds a name that differs only by case, hyphenation, or an obvious typo, offer it: "Did you mean `<other-name>`?" Otherwise suggest `search` with the need in prose; the person may know the tool by a name the archive does not.
+   Then, when the archive holds a name that differs only by case, hyphenation, or an obvious typo, offer it: "Did you mean `<other-name>`?" Otherwise suggest `search` with the need in prose; the person may know the asset by a name the archive does not.
 
 `show` does not validate, does not summarize, and does not rank. It reads two files and prints them.
 

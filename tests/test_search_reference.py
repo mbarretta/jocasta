@@ -61,6 +61,36 @@ def test_output_template_shows_every_required_field_per_candidate():
     assert "deprecated" in template.lower()
 
 
+def test_output_template_shows_kind_line_and_its_rule():
+    """Each candidate carries `kind: <kind>` (R-1, D-11), and the rules say how it is filled and why."""
+    template = _section(_text(), r"output")
+    assert re.search(r"^ {3}kind: <kind>$", template, re.MULTILINE), "the template has no `kind: <kind>` line"
+    rule = re.search(r"^- \*\*kind\*\*: (.+)$", template, re.MULTILINE)
+    assert rule, "the rules for each line have no **kind** rule"
+    text = rule.group(1)
+    assert "verbatim" in text and "`kind`" in text
+    for value in ("cli", "script", "skill", "demo", "app", "doc", "deck", "video"):
+        assert f"`{value}`" in text, f"the kind rule does not name {value}"
+    for verb in ("run", "open", "read", "watch"):
+        assert verb in text, f"the kind rule does not say the reader will {verb}"
+    assert "before they open the source" in text
+
+
+def test_worked_example_candidates_each_show_a_kind_line():
+    template = _section(_text(), r"output")
+    assert len(re.findall(r"^ {3}kind: (cli|script|skill|demo|app|doc|deck|video)$", template, re.MULTILINE)) >= 2
+
+
+def test_output_template_describes_assets_not_just_tools():
+    template = _section(_text(), r"output")
+    assert "what the asset does" in template
+
+
+def test_show_prints_kind_through_the_raw_frontmatter():
+    section = _section(_text(), r"`show <name>`")
+    assert "`kind`" in section and "byte for byte" in section
+
+
 def test_empty_result_wording_is_verbatim_and_uses_archive_phrase():
     section = _section(_text(), r"empty|nothing")
     quoted = re.findall(r"^> (.+)$", section, re.MULTILINE)
