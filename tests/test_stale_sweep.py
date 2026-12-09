@@ -421,6 +421,13 @@ SECRET = "s3cr3t-VALUE-9f2c"
         (f"https://alice:{SECRET}@example.com/repo", "userinfo"),
         (f"https://example.com/repo?X-Amz-Signature={SECRET}", "`X-Amz-Signature`"),
         (f"https://github.com/example-org/signed-tool?token={SECRET}", "`token`"),
+        (f"https://example.com/repo?a=1;token={SECRET}", "`token`"),
+        (f"https://example.com/repo#access_token={SECRET}", "`access_token`"),
+        (f"https://example.com/repo?private_token={SECRET}", "`private_token`"),
+        (f"https://example.com/repo?x-api-key={SECRET}", "`x-api-key`"),
+        (f"https:/alice:{SECRET}@example.com/x", "userinfo"),
+        (f"https:alice:{SECRET}@example.com/x", "userinfo"),
+        (f"https://alice:{SECRET}@[::1/x", "userinfo"),
     ],
 )
 def test_credential_bearing_source_is_skipped_never_probed_and_never_printed(instance, use_gh, capsys, url, part, flag):
@@ -441,6 +448,40 @@ def test_credential_bearing_source_is_skipped_never_probed_and_never_printed(ins
     for text in (captured.out, captured.err):
         assert SECRET not in text and "example.com" not in text
     assert "live-tool: reachable" in captured.out and "1 skipped" in captured.out and "0 stale" in captured.out
+
+
+@pytest.mark.parametrize("flag", [None, True])
+def test_unparseable_source_is_skipped_with_an_ordinary_line_not_a_traceback(instance, use_gh, capsys, flag):
+    instance.write_entry("odd-tool", entry_text("odd-tool", source="https://[::1/x", auth_required=flag))
+    instance.write_entry("live-tool", entry_text("live-tool"))
+    instance.commit_and_push()
+    gh = use_gh(FakeGh())
+    probe = FakeReachability({source("live-tool"): [UP]})
+
+    rc, sleeps = sweep(instance, probe)
+
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert probe.calls == [source("live-tool")]
+    assert sleeps == [] and gh.writes == []
+    assert "odd-tool: skipped; source 'https://[::1/x' is not an http(s) URL" in captured.out
+    assert "Traceback" not in captured.out + captured.err
+
+
+@pytest.mark.parametrize("url", ["https://[::1/x#token", "https://example.com/docs#L10-L20", "https://example.com/docs#json=abc,KEY"])
+def test_harmless_fragments_are_still_probed(instance, use_gh, capsys, url):
+    instance.write_entry("docs-tool", entry_text("docs-tool", source=url))
+    instance.commit_and_push()
+    use_gh(FakeGh())
+    probe = FakeReachability({url: [UP]})
+
+    rc, _ = sweep(instance, probe)
+
+    out = capsys.readouterr().out
+    if jc.is_http_url(url):
+        assert rc == 0 and probe.calls == [url] and "docs-tool: reachable" in out
+    else:
+        assert rc == 0 and probe.calls == [] and "is not an http(s) URL" in out
 
 
 def test_credential_bearing_source_is_not_proposed_even_in_a_dry_run(instance, use_gh, capsys):

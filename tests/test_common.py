@@ -456,7 +456,10 @@ def test_is_access_refusal(url, reason, expected):
 
 # --- source_credential (charter D-13, P-4) -----------------------------------
 
-LISTED_PARAMS = ("X-Amz-Signature", "X-Amz-Credential", "X-Goog-Signature", "X-Goog-Credential", "sig", "token", "access_token", "key", "api_key")
+LISTED_PARAMS = (
+    "X-Amz-Signature", "X-Amz-Credential", "X-Goog-Signature", "X-Goog-Credential", "sig", "token", "access_token", "key", "api_key",
+    "private_token", "access_key", "api-key", "x-api-key", "subscription-key",
+)
 
 
 def test_credential_param_list_names_at_least_the_documented_parameters():
@@ -472,6 +475,105 @@ def test_source_credential_finds_userinfo(url):
 def test_source_credential_finds_every_listed_parameter(param):
     assert jc.source_credential(f"https://example.com/file?{param}=abc") == param
     assert jc.source_credential(f"https://example.com/file?tab=readme&{param}=abc&page=2") == param
+
+
+@pytest.mark.parametrize("param", jc.CREDENTIAL_PARAMS)
+def test_source_credential_finds_every_listed_parameter_in_the_fragment_and_after_a_semicolon(param):
+    assert jc.source_credential(f"https://example.com/file#{param}=abc") == param
+    assert jc.source_credential(f"https://example.com/file#tab=readme&{param}=abc") == param
+    assert jc.source_credential(f"https://example.com/file#tab=readme;{param}=abc") == param
+    assert jc.source_credential(f"https://example.com/file?a=1;{param}=abc") == param
+    assert jc.source_credential(f"https://example.com/file?{param}=abc;a=1#top") == param
+
+
+@pytest.mark.parametrize("url, expected", [
+    ("https://x.example/a?a=1;token=S", "token"),
+    ("https://x.example/a#access_token=S", "access_token"),
+    ("https://x.example/a?private_token=S", "private_token"),
+    ("https://x.example/a?access_key=S", "access_key"),
+    ("https://x.example/a?api-key=S", "api-key"),
+    ("https://x.example/a?x-api-key=S", "x-api-key"),
+    ("https://x.example/a#X-API-KEY=S", "x-api-key"),
+    ("https://x.example/a#%74oken=S", "token"),
+    ("https://x.example/a?page=2#section&token=S", "token"),
+])
+def test_source_credential_names_the_part_for_the_reported_gaps(url, expected):
+    assert jc.source_credential(url) == expected
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.com/docs#token",
+        "https://example.com/docs#api-key",
+        "https://example.com/docs#key",
+        "https://example.com/docs#L10-L20",
+        "https://example.com/docs#json=abc,KEY",
+        "https://example.com/docs#token=",
+        "https://example.com/docs#monkey=1&tokens=2",
+        "https://example.com/docs?page=2;sort=asc#section",
+        "https://example.com/docs?monkey=1;keyboard=2",
+        "https://example.com/docs?a=token;b=key",
+        "https://example.com/docs#a=1;b=token",
+        "https://example.com/docs?a=b#c=d",
+    ],
+)
+def test_source_credential_ignores_fragment_anchors_and_values_that_only_look_like_names(url):
+    assert jc.source_credential(url) is None
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https:/user:hunter2@example.com/x",
+        "https:user:hunter2@example.com/x",
+        "https:///user:hunter2@example.com/x",
+        "http:/user:hunter2@example.com/x",
+        "HTTPS:/user:hunter2@example.com/x",
+        "https:/user@example.com/x",
+        "https://user:hunter2@[::1/x",
+        "https:/user:hunter2@[::1/x",
+        "https://user:hunter2@[::1]x/y",
+        "ssh://git:hunter2@[::1/x",
+    ],
+)
+def test_source_credential_finds_userinfo_in_malformed_addresses(url):
+    assert jc.source_credential(url) == "userinfo"
+
+
+@pytest.mark.parametrize(
+    "url, expected",
+    [
+        ("https://[::1/x?token=S", "token"),
+        ("https://[::1/x#access_token=S", "access_token"),
+        ("https://[::1/x?tab=readme", None),
+        ("https://[::1/x", None),
+        ("https://[::1/x#token", None),
+        ("mailto:someone@example.com", None),
+        ("mailto:someone@example.com?subject=hi", None),
+        ("https:/example.com/x", None),
+        ("https:/example.com/a/b@c", None),
+        ("https://example.com/a@b", None),
+    ],
+)
+def test_source_credential_on_malformed_or_non_http_addresses_without_userinfo(url, expected):
+    assert jc.source_credential(url) == expected
+
+
+@pytest.mark.parametrize("url", ["https://[::1/x", "https://user:hunter2@[::1/x", "https://[::1]x/y", "http://[", "https://exa\u2100mple.com/"])
+def test_no_source_helper_raises_on_an_unparseable_address(url):
+    assert jc.is_http_url(url) is False
+    assert jc.is_reachable(url)[0] is False
+    assert jc.github_repo_from_url(url) is None
+    # not an http(s) URL, so never a github.com one: a status is read from the reason alone
+    assert jc.answered_status(url, "gh api repos/a/b failed: gh: Not Found (HTTP 404)") is None
+    assert jc.is_access_refusal(url, "gh api repos/a/b failed: gh: Not Found (HTTP 404)") is False
+    assert jc.source_credential(url) in (None, "userinfo")
+
+
+@pytest.mark.parametrize("url", ["https://example.com/x", "http://example.com", "https://github.com/example-org/tool"])
+def test_is_http_url_still_accepts_ordinary_addresses(url):
+    assert jc.is_http_url(url) is True
 
 
 @pytest.mark.parametrize("variant", ["x-amz-signature", "X-AMZ-SIGNATURE", "SIG", "Access_Token", "API_KEY", "Key"])
@@ -552,6 +654,22 @@ def test_entry_owner_is_a_non_blank_string_or_none(frontmatter, expected):
     assert jc.entry_owner(frontmatter) == expected
 
 
+@pytest.mark.parametrize(
+    "frontmatter, expected",
+    [
+        ({"auth_required": True}, True),
+        ({"auth_required": False}, False),
+        ({}, False),
+        ({"auth_required": "yes"}, False),
+        ({"auth_required": "true"}, False),
+        ({"auth_required": 1}, False),
+        ({"auth_required": None}, False),
+    ],
+)
+def test_entry_auth_required_is_true_only_for_a_yaml_boolean_true(frontmatter, expected):
+    assert jc.entry_auth_required(frontmatter) is expected
+
+
 def test_failure_detail_prefers_collapsed_stderr():
     result = subprocess.CompletedProcess(["gh"], 1, stdout="", stderr="gh: Not Found\n  (HTTP 404)\n")
     assert jc.failure_detail(result) == "gh: Not Found (HTTP 404)"
@@ -574,3 +692,11 @@ def test_scripts_share_the_owner_and_failure_detail_helpers():
         assert "jc.entry_owner(" in text, f"{name} does not read the owner through jc.entry_owner"
         assert "isinstance(owner, str) and owner.strip()" not in text, f"{name} re-implements entry_owner"
         assert "exit status {" not in text, f"{name} re-inlines failure_detail"
+
+
+def test_scripts_read_auth_required_through_the_shared_helper():
+    scripts = Path(jc.__file__).resolve().parent
+    for path in scripts.glob("*.py"):
+        assert '.get("auth_required") is True' not in path.read_text(encoding="utf-8"), f"{path.name} re-implements entry_auth_required"
+    for name in ("stale_sweep.py", "validate.py"):
+        assert "jc.entry_auth_required(" in (scripts / name).read_text(encoding="utf-8"), f"{name} does not use jc.entry_auth_required"
