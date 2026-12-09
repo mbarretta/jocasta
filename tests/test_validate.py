@@ -2,8 +2,10 @@
 
 import os
 import re
+import ssl
 import subprocess
 import sys
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -85,6 +87,7 @@ INVALID_CASES = [
     ("name-duplicate", "name", "duplicate"),
     ("owner-missing", "owner", "missing"),
     ("source-invalid", "source", "http"),
+    ("auth-required-invalid", "auth-required", "boolean"),
     ("kind-invalid", "kind", "webapp"),
     ("status-invalid", "status", "retired"),
     ("deprecated-missing", "deprecated", "required"),
@@ -126,6 +129,176 @@ def test_source_unreachable_fails_unless_offline():
     failures = validate.validate_registry(root, offline=False, reachability=unreachable)
     assert failures == ["entries/gone-tool.md: source: unreachable (HTTP 404): https://github.com/example-org/gone-tool"]
     assert validate.validate_registry(root, offline=True) == []
+
+
+# --- auth_required (charter D-13) ---------------------------------------------
+
+HINT = "set `auth_required: true` if the source needs a sign-in"
+
+
+def _registry(tmp_path, *, source, flag=None):
+    """A one-entry registry; ``flag`` is the literal YAML text after ``auth_required:``."""
+    (tmp_path / "jocasta.yaml").write_text("schema_version: 1\nteam: t\nmachinery_ref: v1\n")
+    (tmp_path / "adoption.yaml").write_text("{}\n")
+    (tmp_path / "entries").mkdir()
+    extra = "" if flag is None else f"auth_required: {flag}\n"
+    (tmp_path / "entries" / "thing.md").write_text(
+        f"---\nname: thing\nowner: alice\nsource: {source}\n{extra}kind: doc\nregistered: 2026-09-01\nstatus: active\n---\nA thing.\n"
+    )
+    return tmp_path
+
+
+def _http_answers(monkeypatch, status):
+    def fake_urlopen(req, timeout):
+        if status >= 400:
+            raise urllib.error.HTTPError(req.full_url, status, "x", {}, None)
+        return _Response(status)
+
+    monkeypatch.setattr(jc, "urlopen", fake_urlopen)
+
+
+class _Response:
+    def __init__(self, status):
+        self.status = status
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def test_auth_required_invalid_fixture_fails_with_exactly_one_line_naming_the_key():
+    assert validate.validate_registry(INVALID / "auth-required-invalid", offline=True) == [
+        "entries/private-tool.md: auth-required: auth_required must be a YAML boolean (true or false), not 'yes'"
+    ]
+
+
+@pytest.mark.parametrize("value", ['"true"', "yes-please", "1", "0", "~", "[true]", '""'])
+def test_auth_required_must_be_a_boolean(tmp_path, value):
+    root = _registry(tmp_path, source="https://example.com/x", flag=value)
+    failures = validate.validate_registry(root, offline=True)
+    assert len(failures) == 1 and failures[0].startswith("entries/thing.md: auth-required: auth_required must be a YAML boolean"), failures
+
+
+@pytest.mark.parametrize("value", ["true", "false", "True", "FALSE"])
+def test_auth_required_accepts_yaml_booleans(tmp_path, value):
+    root = _registry(tmp_path, source="https://example.com/x", flag=value)
+    assert validate.validate_registry(root, offline=True) == []
+
+
+def test_auth_required_is_optional(tmp_path):
+    assert validate.validate_registry(_registry(tmp_path, source="https://example.com/x"), offline=True) == []
+
+
+@pytest.mark.parametrize("status", [401, 403, 404, 410, 500, 503])
+def test_flagged_source_passes_on_any_http_answer(tmp_path, monkeypatch, status):
+    _http_answers(monkeypatch, status)
+    root = _registry(tmp_path, source="https://docs.example.com/page", flag="true")
+    assert validate.validate_registry(root) == []
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        urllib.error.URLError("nodename nor servname provided"),
+        urllib.error.URLError(ConnectionRefusedError(61, "Connection refused")),
+        urllib.error.URLError(ssl.SSLCertVerificationError("certificate verify failed")),
+        TimeoutError(),
+    ],
+    ids=["dns", "refused", "tls", "timeout"],
+)
+def test_flagged_source_fails_when_nothing_answers(tmp_path, monkeypatch, error):
+    def fake_urlopen(req, timeout):
+        raise error
+
+    monkeypatch.setattr(jc, "urlopen", fake_urlopen)
+    root = _registry(tmp_path, source="https://docs.example.com/page", flag="true")
+    failures = validate.validate_registry(root)
+    assert len(failures) == 1 and failures[0].startswith("entries/thing.md: source: unreachable (")
+    assert HINT not in failures[0]
+
+
+@pytest.mark.parametrize("stderr", ["gh: Not Found (HTTP 404)", "gh: Forbidden (HTTP 403)", "gh: Server Error (HTTP 502)"])
+def test_flagged_github_source_passes_when_gh_reports_a_status(tmp_path, monkeypatch, stderr):
+    monkeypatch.setattr(jc, "run_gh", lambda args, timeout: subprocess.CompletedProcess(["gh"], 1, "", stderr))
+    root = _registry(tmp_path, source="https://github.com/example-org/private-tool", flag="true")
+    assert validate.validate_registry(root) == []
+
+
+def _gh_times_out(args, timeout):
+    raise subprocess.TimeoutExpired(cmd="gh", timeout=timeout)
+
+
+def _gh_absent(args, timeout):
+    raise FileNotFoundError("gh")
+
+
+@pytest.mark.parametrize(
+    "fake_gh",
+    [
+        _gh_times_out,
+        _gh_absent,
+        lambda args, timeout: subprocess.CompletedProcess(["gh"], 1, "", "error connecting to api.github.com"),
+    ],
+    ids=["timeout", "absent", "no-status"],
+)
+def test_flagged_github_source_fails_when_gh_gives_no_http_status(tmp_path, monkeypatch, fake_gh):
+    monkeypatch.setattr(jc, "run_gh", fake_gh)
+    root = _registry(tmp_path, source="https://github.com/example-org/private-tool", flag="true")
+    failures = validate.validate_registry(root)
+    assert len(failures) == 1 and "source: unreachable" in failures[0]
+    assert HINT not in failures[0]
+
+
+@pytest.mark.parametrize("flag", [None, "false"])
+@pytest.mark.parametrize("status", [401, 403])
+def test_unflagged_http_refusal_still_fails_and_adds_the_sign_in_hint(tmp_path, monkeypatch, flag, status):
+    _http_answers(monkeypatch, status)
+    source = "https://docs.example.com/page"
+    root = _registry(tmp_path, source=source, flag=flag)
+    assert validate.validate_registry(root) == [f"entries/thing.md: source: unreachable (HTTP {status}): {source}; {HINT}"]
+
+
+@pytest.mark.parametrize("flag", [None, "false"])
+def test_unflagged_github_404_still_fails_and_adds_the_sign_in_hint(tmp_path, monkeypatch, flag):
+    monkeypatch.setattr(jc, "run_gh", lambda args, timeout: subprocess.CompletedProcess(["gh"], 1, "", "gh: Not Found (HTTP 404)"))
+    source = "https://github.com/example-org/private-tool"
+    root = _registry(tmp_path, source=source, flag=flag)
+    assert validate.validate_registry(root) == [
+        f"entries/thing.md: source: unreachable (gh api repos/example-org/private-tool failed: gh: Not Found (HTTP 404)): {source}; {HINT}"
+    ]
+
+
+@pytest.mark.parametrize("status", [404, 410, 500, 503])
+def test_unflagged_non_refusal_failures_have_no_hint(tmp_path, monkeypatch, status):
+    _http_answers(monkeypatch, status)
+    source = "https://docs.example.com/page"
+    root = _registry(tmp_path, source=source)
+    assert validate.validate_registry(root) == [f"entries/thing.md: source: unreachable (HTTP {status}): {source}"]
+
+
+def test_unflagged_connection_failure_has_no_hint(tmp_path, monkeypatch):
+    def refuse(req, timeout):
+        raise urllib.error.URLError(ConnectionRefusedError(61, "Connection refused"))
+
+    monkeypatch.setattr(jc, "urlopen", refuse)
+    root = _registry(tmp_path, source="https://docs.example.com/page")
+    failures = validate.validate_registry(root)
+    assert len(failures) == 1 and HINT not in failures[0]
+
+
+def test_flagged_entry_is_not_checked_under_offline(tmp_path, monkeypatch):
+    monkeypatch.setattr(jc, "urlopen", lambda req, timeout: pytest.fail("offline must not touch the network"))
+    root = _registry(tmp_path, source="https://docs.example.com/page", flag="true")
+    assert validate.validate_registry(root, offline=True) == []
+
+
+def test_validate_help_lists_the_same_flags():
+    help_text = run_cli("--help").stdout
+    for flag in ("--root", "--offline", "--changed-only", "--actor", "--event"):
+        assert flag in help_text
+    assert "auth_required" not in help_text
 
 
 def test_schema_version_mismatch_names_both_versions():

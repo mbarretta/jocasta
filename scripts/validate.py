@@ -18,7 +18,10 @@ Rules, by name (the middle field of each line):
 - ``unknown-key``    every frontmatter key is one documented in schema.md
 - ``name``           equals the filename stem, is kebab-case, and is unique
 - ``owner``          present and a GitHub login, or ``~`` for a released entry
-- ``source``         an http(s) URL that answers (skipped with ``--offline``)
+- ``source``         an http(s) URL that answers (skipped with ``--offline``);
+                     for an entry with ``auth_required: true``, a host that
+                     answers at all, with any HTTP status (charter D-13)
+- ``auth-required``  ``auth_required``, when present, is a YAML boolean (``true`` or ``false``)
 - ``kind``           one of ``cli``, ``script``, ``skill``, ``demo``, ``app``,
                      ``doc``, ``deck``, ``video``
 - ``install``        when present, a non-empty one-line string
@@ -209,7 +212,9 @@ def _check_entry(
     if "owner" in fm:
         out.extend(_check_owner(rel, fm["owner"]))
     if "source" in fm:
-        out.extend(_check_source(rel, fm["source"], offline=offline, reachability=reachability))
+        out.extend(_check_source(rel, fm["source"], offline=offline, reachability=reachability, auth_required=fm.get("auth_required") is True))
+    if "auth_required" in fm and not isinstance(fm["auth_required"], bool):
+        out.append(_line(rel, "auth-required", f"auth_required must be a YAML boolean (true or false), not {fm['auth_required']!r}"))
     if "kind" in fm and fm["kind"] not in KINDS:
         out.append(_line(rel, "kind", f"{fm['kind']!r} is not one of {', '.join(KINDS)}"))
     if "install" in fm and not _non_empty_str(fm["install"]):
@@ -251,15 +256,16 @@ def _check_owner(rel: str, owner: object) -> list[str]:
     return []
 
 
-def _check_source(rel: str, source: object, *, offline: bool, reachability: Reachability) -> list[str]:
+def _check_source(rel: str, source: object, *, offline: bool, reachability: Reachability, auth_required: bool = False) -> list[str]:
     if not jc.is_http_url(source):
         return [_line(rel, "source", f"{source!r} is not an http(s) URL")]
     if offline:
         return []
-    ok, reason = reachability(source)
-    if not ok:
-        return [_line(rel, "source", f"unreachable ({reason}): {source}")]
-    return []
+    ok, reason = jc.check_source(source, auth_required=auth_required, reachability=reachability)
+    if ok:
+        return []
+    hint = f"; {jc.ACCESS_REFUSAL_HINT}" if not auth_required and jc.is_access_refusal(source, reason) else ""
+    return [_line(rel, "source", f"unreachable ({reason}): {source}{hint}")]
 
 
 def _check_deprecated(rel: str, status: str, fm: dict) -> list[str]:
