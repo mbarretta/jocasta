@@ -223,7 +223,7 @@ def decide(entry: jc.Entry, *, probe_source: Callable[[str, bool], Probe], open_
     if not jc.is_http_url(source):
         return Decision(name, "skip", f"source {source!r} is not an http(s) URL; the validator reports this", rel)
 
-    result = probe_source(source, fm.get("auth_required") is True)
+    result = probe_source(source, jc.entry_auth_required(fm))
     common = dict(rel=rel, attempts=result.attempts, owner=jc.entry_owner(fm), source=source)
     if not result.stale:
         return Decision(name, "reachable", result.detail, **common)

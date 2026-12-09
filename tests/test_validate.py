@@ -134,7 +134,7 @@ def test_source_unreachable_fails_unless_offline():
 
 # --- auth_required (charter D-13) ---------------------------------------------
 
-HINT = "set `auth_required: true` if the source needs a sign-in"
+HINT = jc.ACCESS_REFUSAL_HINT
 
 
 def _registry(tmp_path, *, source, flag=None):
@@ -331,6 +331,18 @@ def test_credential_fixture_fails_with_exactly_that_one_line_and_never_prints_th
         (f"https://example.com/repo?Api_Key={SECRET}", "api_key"),
         (f"https://github.com/example-org/tool?token={SECRET}", "token"),
         (f"ssh://git:{SECRET}@example.com/repo.git", "userinfo"),
+        (f"https://example.com/repo?a=1;token={SECRET}", "token"),
+        (f"https://example.com/repo#access_token={SECRET}", "access_token"),
+        (f"https://example.com/repo#tab=readme&token={SECRET}", "token"),
+        (f"https://example.com/repo#tab=readme;token={SECRET}", "token"),
+        (f"https://example.com/repo?private_token={SECRET}", "private_token"),
+        (f"https://example.com/repo?access_key={SECRET}", "access_key"),
+        (f"https://example.com/repo?api-key={SECRET}", "api-key"),
+        (f"https://example.com/repo?x-api-key={SECRET}", "x-api-key"),
+        (f"https://example.com/repo?subscription-key={SECRET}", "subscription-key"),
+        (f"https:/alice:{SECRET}@example.com/x", "userinfo"),
+        (f"https:alice:{SECRET}@example.com/x", "userinfo"),
+        (f"https://alice:{SECRET}@[::1/x", "userinfo"),
     ],
 )
 def test_credential_bearing_source_is_refused_without_a_fetch_and_without_the_secret(tmp_path, source, part, offline, flag):
@@ -349,11 +361,46 @@ def test_credential_bearing_source_via_cli_prints_no_secret_and_exits_1(tmp_path
     assert SECRET not in result.stdout + result.stderr and "example.com" not in result.stdout + result.stderr
 
 
-@pytest.mark.parametrize("query", ["?tab=readme", "?monkey=1&keyboard=2", "?page=2&sort=asc#section"])
+@pytest.mark.parametrize(
+    "query",
+    ["?tab=readme", "?monkey=1&keyboard=2", "?page=2&sort=asc#section", "#token", "#api-key", "#L10-L20", "#json=abc,KEY", "?page=2;sort=asc"],
+)
 def test_ordinary_query_parameters_are_not_refused(tmp_path, query):
     root = _registry(tmp_path, source=f"https://example.com/docs{query}")
     assert validate.validate_registry(root, offline=True) == []
     assert validate.validate_registry(root, reachability=lambda url, timeout=10.0: (True, "ok")) == []
+
+
+@pytest.mark.parametrize("flag", [None, "true"])
+@pytest.mark.parametrize("offline", [True, False])
+@pytest.mark.parametrize("source", ["https://[::1/x", "https://[::1/x?tab=readme"])
+def test_unparseable_source_is_an_ordinary_failure_not_a_traceback(tmp_path, source, offline, flag):
+    root = _registry(tmp_path, source=source, flag=flag)
+    failures = validate.validate_registry(root, offline=offline, reachability=_never_fetched)
+    assert failures == [f"entries/thing.md: source: {source!r} is not an http(s) URL"]
+
+
+def test_unparseable_source_via_cli_exits_1_without_a_traceback(tmp_path):
+    root = _registry(tmp_path, source="https://[::1/x")
+    result = run_cli("--root", str(root), "--offline")
+    assert result.returncode == 1
+    assert "Traceback" not in result.stdout + result.stderr
+    assert "is not an http(s) URL" in result.stdout
+
+
+@pytest.mark.parametrize("source", [f"https:/alice:{SECRET}@example.com/x", f"https://alice:{SECRET}@[::1/x", f"https://example.com/x#access_token={SECRET}"])
+def test_newly_refused_sources_via_cli_print_no_secret(tmp_path, source):
+    root = _registry(tmp_path, source=source)
+    result = run_cli("--root", str(root), "--offline")
+    assert result.returncode == 1
+    out = result.stdout + result.stderr
+    assert "carries a credential" in out and "Traceback" not in out
+    assert SECRET not in out and source not in out
+
+
+def test_non_http_uri_without_userinfo_keeps_the_not_an_http_url_failure(tmp_path):
+    root = _registry(tmp_path, source="mailto:someone@example.com")
+    assert validate.validate_registry(root, offline=True) == ["entries/thing.md: source: 'mailto:someone@example.com' is not an http(s) URL"]
 
 
 def test_validate_help_lists_the_same_flags():

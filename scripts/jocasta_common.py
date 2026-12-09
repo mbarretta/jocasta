@@ -275,12 +275,33 @@ def is_iso_date(value: object) -> bool:
     return True
 
 
+def entry_auth_required(frontmatter: dict) -> bool:
+    """Whether the entry is flagged ``auth_required`` (charter D-13): only a YAML boolean ``true``.
+
+    ``"yes"``, ``1``, and every other truthy non-boolean mean *not flagged*
+    here; the validator reports them as an ``auth-required`` failure. The one
+    read the validator and the stale sweep share.
+    """
+    flag = frontmatter.get("auth_required")
+    return flag is True
+
+
+def _hostname(url: object) -> str | None:
+    """The host of ``url`` when it is an http(s) URL urllib can parse, else ``None``; never raises."""
+    if not isinstance(url, str):
+        return None
+    try:
+        parts = urllib.parse.urlsplit(url)
+        return parts.hostname if parts.scheme in ("http", "https") else None
+    except ValueError:  # e.g. an unclosed IPv6 bracket
+        return None
+
+
 def is_http_url(value: object) -> bool:
-    """A non-empty string that parses as an http(s) URL with a host."""
+    """A non-empty string that parses as an http(s) URL with a host; an unparseable one is not."""
     if not isinstance(value, str) or not value.strip():
         return False
-    parts = urllib.parse.urlsplit(value)
-    return parts.scheme in ("http", "https") and bool(parts.hostname)
+    return bool(_hostname(value))
 
 
 # Query parameter names that carry a credential by themselves (charter D-13,
@@ -305,6 +326,11 @@ CREDENTIAL_PARAMS = (
     "key",
     "api_key",
     "apikey",
+    "api-key",
+    "x-api-key",
+    "subscription-key",
+    "private_token",
+    "access_key",
     "client_secret",
     "secret",
     "password",
@@ -313,29 +339,59 @@ _CREDENTIAL_PARAMS_FOLDED = {name.casefold(): name for name in CREDENTIAL_PARAMS
 CREDENTIAL_USERINFO = "userinfo"
 
 
-def source_credential(url: object) -> str | None:
-    """The part of ``url`` that carries a credential, or ``None`` when it carries none.
+# The authority of an address urllib cannot parse: after `scheme://`, or after an
+# http(s) scheme with any number of slashes, up to the next `/`, `?` or `#`.
+_AUTHORITY_RE = re.compile(r"\s*(?:https?:/*|[a-z][a-z0-9+.\-]*://)([^/?#]*)", re.IGNORECASE)
+_PAIR_SEPARATORS = re.compile(r"[&;]")
 
-    Returns ``"userinfo"`` when the address has any userinfo (``user@host`` or
-    ``user:secret@host``), else the ``CREDENTIAL_PARAMS`` entry that a query
-    parameter name matches, case-insensitively. The return value is always one
-    of those fixed words, never text taken from ``url``, so a caller can print
-    it without printing the secret. Runs on any string, http(s) or not, and
-    never touches the network.
+
+def _credential_pair(pairs: str, *, need_value: bool) -> str | None:
+    """The ``CREDENTIAL_PARAMS`` entry a ``name=value`` list (``&`` or ``;`` separated) names, else ``None``.
+
+    ``need_value`` is for a ``#`` fragment, where a bare name is an anchor and
+    only a pair with ``=`` and a non-empty value is a parameter.
     """
-    if not isinstance(url, str):
-        return None
-    try:
-        parts = urllib.parse.urlsplit(url.strip())
-    except ValueError:
-        return None
-    if "@" in parts.netloc:
-        return CREDENTIAL_USERINFO
-    for name, _value in urllib.parse.parse_qsl(parts.query, keep_blank_values=True):
-        listed = _CREDENTIAL_PARAMS_FOLDED.get(name.strip().casefold())
+    for piece in _PAIR_SEPARATORS.split(pairs):
+        name, sep, value = piece.partition("=")
+        if not name or (need_value and not (sep and value)):
+            continue
+        listed = _CREDENTIAL_PARAMS_FOLDED.get(urllib.parse.unquote_plus(name).strip().casefold())
         if listed is not None:
             return listed
     return None
+
+
+def source_credential(url: object) -> str | None:
+    """The part of ``url`` that carries a credential, or ``None`` when it carries none.
+
+    Returns ``"userinfo"`` when the address has any userinfo (``user@host``,
+    ``user:secret@host``, including an http(s) address written with too few
+    slashes, and one urllib cannot parse), else the ``CREDENTIAL_PARAMS`` entry
+    that a parameter name matches, case-insensitively: in the query (any name,
+    ``&`` or ``;`` separated) or in the ``#`` fragment read as ``name=value``
+    pairs (only a pair with a non-empty value, so an anchor such as ``#token``
+    is not one). The return value is always one of those fixed words, never
+    text taken from ``url``, so a caller can print it without printing the
+    secret. Runs on any string, http(s) or not, and never touches the network.
+    """
+    if not isinstance(url, str):
+        return None
+    text = url.strip()
+    try:
+        parts = urllib.parse.urlsplit(text)
+    except ValueError:  # unparseable: split by hand so a secret in it is still found
+        rest, _, fragment = text.partition("#")
+        rest, _, query = rest.partition("?")
+        match = _AUTHORITY_RE.match(rest)
+        netloc = match.group(1) if match else ""
+    else:
+        netloc, query, fragment = parts.netloc, parts.query, parts.fragment
+        if not netloc and parts.scheme in ("http", "https"):
+            # `https:/user:secret@host/x`: too few slashes leave the authority in the path
+            netloc = parts.path.lstrip("/").partition("/")[0]
+    if "@" in netloc:
+        return CREDENTIAL_USERINFO
+    return _credential_pair(query, need_value=False) or _credential_pair(fragment, need_value=True)
 
 
 def credential_failure(part: str) -> str:
@@ -348,9 +404,9 @@ def github_repo_from_url(url: object) -> tuple[str, str] | None:
     """``(owner, repo)`` for a github.com URL, else ``None``."""
     if not isinstance(url, str):
         return None
-    parts = urllib.parse.urlsplit(url)
-    if parts.scheme not in ("http", "https") or parts.hostname not in _GITHUB_HOSTS:
+    if _hostname(url) not in _GITHUB_HOSTS:
         return None
+    parts = urllib.parse.urlsplit(url)
     segments = [s for s in parts.path.split("/") if s]
     if len(segments) < 2:
         return None
@@ -467,7 +523,7 @@ def is_reachable(url: object, timeout: float = 10.0) -> tuple[bool, str]:
     if not is_http_url(url):
         return False, "source must be an http(s) URL"
 
-    if urllib.parse.urlsplit(url).hostname in _GITHUB_HOSTS:
+    if _hostname(url) in _GITHUB_HOSTS:
         repo = github_repo_from_url(url)
         if repo is None:
             return False, "github.com URL does not name a repository (expected github.com/<owner>/<repo>)"
@@ -498,7 +554,7 @@ def answered_status(url: object, reason: object) -> int | None:
     """
     if not isinstance(url, str) or not isinstance(reason, str):
         return None
-    if urllib.parse.urlsplit(url).hostname in _GITHUB_HOSTS:
+    if _hostname(url) in _GITHUB_HOSTS:
         head, sep, detail = reason.partition(_GH_FAILED)
         match = _HTTP_STATUS_RE.search(detail) if sep and head.startswith("gh api ") else None
     else:
@@ -518,7 +574,7 @@ def is_access_refusal(url: object, reason: object) -> bool:
         return False
     if status in _ACCESS_REFUSAL_STATUSES:
         return True
-    return status == 404 and urllib.parse.urlsplit(str(url)).hostname in _GITHUB_HOSTS
+    return status == 404 and _hostname(url) in _GITHUB_HOSTS
 
 
 def check_source(url: object, *, auth_required: bool = False, reachability=None) -> tuple[bool, str]:

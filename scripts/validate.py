@@ -214,7 +214,7 @@ def _check_entry(
     if "owner" in fm:
         out.extend(_check_owner(rel, fm["owner"]))
     if "source" in fm:
-        out.extend(_check_source(rel, fm["source"], offline=offline, reachability=reachability, auth_required=fm.get("auth_required") is True))
+        out.extend(_check_source(rel, fm["source"], offline=offline, reachability=reachability, auth_required=jc.entry_auth_required(fm)))
     if "auth_required" in fm and not isinstance(fm["auth_required"], bool):
         out.append(_line(rel, "auth-required", f"auth_required must be a YAML boolean (true or false), not {fm['auth_required']!r}"))
     if "kind" in fm and fm["kind"] not in KINDS:
