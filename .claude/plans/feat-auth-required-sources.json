@@ -113,6 +113,10 @@
     {
       "timestamp": "2026-12-09T11:01:20-05:00",
       "note": "Ran post-merge build: 2 commands; all succeeded (wave 2)."
+    },
+    {
+      "timestamp": "2026-12-09T11:01:30-05:00",
+      "note": "Dispatched task 3 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-auth-task-3 (managed: single-task wave goes to a runner)"
     }
   ],
   "tasks": [
@@ -435,7 +439,7 @@
     {
       "id": "3",
       "title": "Teach register to set auth_required and remove the interim sign-in refusal (charter D-13)",
-      "status": "pending",
+      "status": "in_progress",
       "depends_on": [
         "2"
       ],
@@ -472,7 +476,9 @@
       "predicted_files": [
         "skills/jocasta/references/register.md",
         "tests/test_register_reference.py"
-      ]
+      ],
+      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-auth-task-3",
+      "branch": "harness/feat-auth-required-sources/task-3"
     },
     {
       "id": "4",
