@@ -717,6 +717,96 @@
           "recorded_at": "2026-12-08T11:23:29-05:00"
         }
       ]
+    },
+    {
+      "id": "qual-q1",
+      "title": "Show each candidate's kind in search and show output (quality q1; charter D-11, R-1)",
+      "status": "in_progress",
+      "depends_on": [],
+      "origin": "remediation",
+      "kind": "improve",
+      "files": [
+        "skills/jocasta/references/search.md",
+        "tests/test_search_reference.py"
+      ],
+      "why": "Quality finding q1 (medium integration): schema.md's kind row says search shows kind beside each candidate (R-1), but search.md's output template has no kind line. Now that demo, app, doc, deck and video are valid, a hosted demo appears with nothing telling the reader whether they will run, open, read or watch it (charter D-11).",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "critical": true,
+          "text": "skills/jocasta/references/search.md's candidate output template carries a `kind: <kind>` line, and its 'Rules for each line' gives the rule for it: the frontmatter `kind` verbatim, which tells the reader before they open the source whether they will run, open, read or watch the asset. `show`'s output includes `kind`; if `show` already prints the full frontmatter, the protocol says so explicitly. schema.md's claim that search shows `kind` beside each candidate becomes true without editing schema.md"
+        },
+        {
+          "id": "ac2",
+          "text": "search.md's prose says 'asset' wherever it means any registered asset, including the template's `<one line: what the tool does…>` placeholder. Wording pinned by a test or by charter R-8 stays as it is, such as the 'does not appear in the archive' phrasing; so do the line that says `kind` and `install` are supporting context for ranking and the fit-first ranking rule"
+        },
+        {
+          "id": "ac3",
+          "critical": true,
+          "text": "tests/test_search_reference.py pins the `kind` line in the output template and its rule. No test is deleted, skipped, or loosened, and any wording test that changes is updated deliberately to the new text"
+        },
+        {
+          "id": "ac4",
+          "text": "plan.verification still PASSes: `uv run pytest -q && uv run python scripts/validate.py --root template --offline`; the R-8 forbidden-phrase scan and N-6 guard stay green"
+        }
+      ],
+      "notes": "Remediation for quality finding q1. The D-13 follow-up plan will add a 'needs sign-in' marker to the same template; keep the new line in the template's existing style so that marker can sit beside `source` later.",
+      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-d11-task-qual-q1",
+      "branch": "harness/improve-d11-asset-kinds/task-qual-q1"
+    },
+    {
+      "id": "qual-q2",
+      "title": "Finish D-11's tool-to-asset wording, align register.md's login-gated text with charter D-13, and fix the policy-header and blank-line nits (quality q2, q3, q4, q5)",
+      "status": "in_progress",
+      "depends_on": [],
+      "origin": "remediation",
+      "kind": "improve",
+      "files": [
+        "skills/jocasta/references/schema.md",
+        "skills/jocasta/references/register.md",
+        "skills/jocasta/SKILL.md",
+        "README.md",
+        "template/README.md",
+        "template/entries/README.md",
+        "template/.github/chainguard/jocasta-validate.sts.yaml",
+        "skills/jocasta/references/init-connect.md",
+        "tests/test_register_reference.py",
+        "tests/test_plugin_skeleton.py",
+        "tests/test_template.py"
+      ],
+      "why": "Quality findings from this cycle. q2 (medium naming): D-11 widened 'tool' to any asset, but neighbouring prose still says 'tool', so one instruction reads differently in schema.md and register.md. q3 (low): register.md coaches a submitter through describing a login-gated asset and then refuses it at the source check, and it cites T-4, which charter D-13 has since resolved. q4 (low): a jocasta-validate.sts.yaml header sentence blurs what the job_workflow_ref binding prevents. q5 (low): init-connect.md is missing the blank line between steps 5 and 6.",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "critical": true,
+          "text": "q2: in skills/jocasta/references/schema.md, skills/jocasta/references/register.md, skills/jocasta/SKILL.md, README.md, template/README.md and template/entries/README.md, prose that means any registered asset says 'asset' (or 'entry' where it means the record). That covers at least: schema.md's body rule ('first what the tool does…') and its 'one file per tool' lines; README.md's opening line; SKILL.md's frame sentence; the fetched-README rule in SKILL.md's Boundaries and in register.md, each still one sentence as the existing test requires; template/README.md's '# Tool registry' heading; and template/entries/README.md's first line. Wording that a test or the plugin's trigger phrases pin stays, as do 'tool name', the adoption.yaml 'tool key' rule, KNOWN_KEYS, and the R-8 'does not exist' prohibition"
+        },
+        {
+          "id": "ac2",
+          "critical": true,
+          "text": "q3: register.md no longer walks a submitter through describing an asset behind a login only to refuse it later. The drafting guidance stops naming 'anything behind a login' as something to draft from. The admission section says up front that an asset behind a sign-in cannot be recorded yet. Both that early note and the source-failure refusal cite charter D-13, which decides how such sources will be recorded, instead of T-4, which D-13 resolved. The credential-check and never-widen-sharing rules from sec-sec2 stay. tests/test_register_reference.py's T-4 assertion moves to D-13 deliberately"
+        },
+        {
+          "id": "ac3",
+          "text": "q4: the header of template/.github/chainguard/jocasta-validate.sts.yaml says what is true. Any step in the validate workflow can request this read-only token; no step in it can request the sweep's write token, because jocasta.sts.yaml admits only stale-sweep.yml. The policy's YAML values are unchanged, and the header still records the upstream evidence the tests pin"
+        },
+        {
+          "id": "ac4",
+          "text": "q5: skills/jocasta/references/init-connect.md has exactly one blank line between step 5 ('Replace the placeholders') and step 6 ('Commit and push')"
+        },
+        {
+          "id": "ac5",
+          "critical": true,
+          "text": "Tests: every wording test touched is updated deliberately to the new text, and none is deleted, skipped, or loosened. The R-8 forbidden-phrase scan, the N-6 guard and the SKILL.md line budget (under 250 lines) stay green"
+        },
+        {
+          "id": "ac6",
+          "text": "plan.verification still PASSes: `uv run pytest -q && uv run python scripts/validate.py --root template --offline`"
+        }
+      ],
+      "notes": "Remediation for quality findings q2, q3, q4 and q5, combined into one task because q2 and q3 both edit register.md and the rest are one-line fixes. Neither search.md nor voice.md is in scope: qual-q1 owns search.md. The D-13 follow-up plan will replace register.md's login-gated refusal with auth_required, so keep that text short.",
+      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-d11-task-qual-q2",
+      "branch": "harness/improve-d11-asset-kinds/task-qual-q2"
     }
   ],
   "security_findings": [
@@ -751,7 +841,83 @@
       "confidence": "medium"
     }
   ],
-  "quality_findings": [],
+  "quality_findings": [
+    {
+      "status": "remediation-pending",
+      "justification": "",
+      "remediation_task_id": "qual-q1",
+      "remediated_at": null,
+      "discovered_at": "2026-12-08T17:16:49-05:00",
+      "id": "q1",
+      "severity": "medium",
+      "category": "integration",
+      "location": "skills/jocasta/references/schema.md:42 (task 1 kind row) and skills/jocasta/references/search.md:34-40 (output template)",
+      "evidence": "schema.md (task 1): \"It tells a reader, before they open the source, whether they will run, open, read, or watch the asset, and search shows it beside each candidate (R-1).\"\nsearch.md output template, unchanged: lines are name, owner, status, adopters, source, install only",
+      "description": "Task 1 justifies the widened kind by saying search shows it beside each candidate, but search.md's candidate block has no kind line and nothing in the cycle adds one. A hosted demo shows with no install line and nothing saying whether to run, open, read or watch it.",
+      "remediation": "Add a `kind: <kind>` line to search.md's candidate template and rules, and to show's output if it lists frontmatter, and pin it in tests/test_search_reference.py; or reword schema.md's kind rationale to what search actually does. Make the two files agree.",
+      "confidence": "high"
+    },
+    {
+      "status": "remediation-pending",
+      "justification": "",
+      "remediation_task_id": "qual-q2",
+      "remediated_at": null,
+      "discovered_at": "2026-12-08T17:16:49-05:00",
+      "id": "q2",
+      "severity": "medium",
+      "category": "naming",
+      "location": "skills/jocasta/references/schema.md:54 (task 1) vs register.md:53 (task 2); README.md:3, SKILL.md:8, SKILL.md:105, register.md:51, template/README.md:1, template/entries/README.md:1",
+      "evidence": "register.md:53 (task 2): \"first what the asset is and does, then when you would reach for it\"\nschema.md:54: \"first what the tool does, then when you would reach for it and what it is not\"\ntemplate/README.md:1 heading \"# Tool registry\" above task 2's \"archive of this team's assets\"",
+      "description": "D-11 widened 'tool' to any asset. Task 2 rewrote register.md and the template README intro to 'asset', but neighbouring prose still says 'tool': schema.md's body rule, which register.md paraphrases; README.md's opening line; SKILL.md's frame sentence; the fetched-README rule at SKILL.md:105 and register.md:51; template/README.md's heading; and template/entries/README.md. So one instruction reads differently in two files.",
+      "remediation": "Change the prose to 'asset' where it means any registered asset, and leave pinned names alone: schema.md:54 and its 'one file per tool' lines, README.md:3, SKILL.md:8, register.md:51 with SKILL.md:105 (which must stay one sentence), template/README.md:1 and template/entries/README.md:1. Keep 'register a tool', 'retire a tool' and 'tool name' wherever tests or trigger phrases pin them.",
+      "confidence": "medium"
+    },
+    {
+      "status": "remediation-pending",
+      "justification": "",
+      "remediation_task_id": "qual-q2",
+      "remediated_at": null,
+      "discovered_at": "2026-12-08T17:16:49-05:00",
+      "id": "q3",
+      "severity": "low",
+      "category": "inconsistency",
+      "location": "skills/jocasta/references/register.md:49 (task 2) vs register.md:128-130 (sec-sec2); README.md:57, SKILL.md:103",
+      "evidence": ":49 \"for a video or anything behind a login, the submitter's own sentence about what it is and who it is for is the material.\"\n:128-130 \"If it is right and the asset sits behind a login the check cannot pass, write nothing ... (T-4)\"",
+      "description": "Task 2's drafting guidance walks the submitter through describing a login-gated asset, and the READMEs say anything with an address is admitted. Then sec-sec2's source-failure step refuses that same asset after the whole interview, and nothing earlier warns that it will. This is interim text that charter D-13 supersedes.",
+      "remediation": "Resolve this in the D-13 follow-up plan, which replaces the login-gated refusal with auth_required; or add an early qualifier now.",
+      "confidence": "medium"
+    },
+    {
+      "status": "remediation-pending",
+      "justification": "",
+      "remediation_task_id": "qual-q2",
+      "remediated_at": null,
+      "discovered_at": "2026-12-08T17:16:49-05:00",
+      "id": "q4",
+      "severity": "low",
+      "category": "inconsistency",
+      "location": "template/.github/chainguard/jocasta-validate.sts.yaml:7-9",
+      "evidence": "# nothing else. No other workflow, and no other step that merely runs inside\n# validate, gets anything from this policy beyond what `job_workflow_ref`\n# admits.",
+      "description": "A step inside validate.yml does get the read token, because the binding admits the whole workflow. sec-sec1's actual change is that such a step can no longer get the sweep's write identity, and the sentence blurs that.",
+      "remediation": "Reword it: any step in the validate workflow can request this read-only token, and none can request the sweep's write token, because jocasta.sts.yaml is bound to stale-sweep.yml. Check that no header test pins the old wording.",
+      "confidence": "high"
+    },
+    {
+      "status": "remediation-pending",
+      "justification": "",
+      "remediation_task_id": "qual-q2",
+      "remediated_at": null,
+      "discovered_at": "2026-12-08T17:16:50-05:00",
+      "id": "q5",
+      "severity": "low",
+      "category": "inconsistency",
+      "location": "skills/jocasta/references/init-connect.md:56-57",
+      "evidence": "5. **Replace the placeholders.** Three files carry them. ...\n6. **Commit and push.**",
+      "description": "sec-sec1's rewrite of step 5 dropped the blank line before step 6. Every other numbered step in the file has one.",
+      "remediation": "Restore one blank line between steps 5 and 6.",
+      "confidence": "high"
+    }
+  ],
   "deferrals": [],
   "gap_notes": [],
   "log": [
@@ -826,6 +992,22 @@
     {
       "timestamp": "2026-12-08T17:14:20-05:00",
       "note": "Charter amended to v2.2 (D-13; T-4 resolved, T-5 opened) at the user's approval, ahead of a follow-up plan for auth_required. Wave 3 consolidated: sec-sec1 and sec-sec2 merged into main (cdc813b, c3d32f9); post-merge suite 411 passed, template validates clean; sec1 and sec2 remediated. CLAUDE.md and AGENTS.md template row updated outside the harness for the new trust-policy placeholders, with the user's approval."
+    },
+    {
+      "timestamp": "2026-12-08T17:16:50-05:00",
+      "note": "Quality review over 16cd130..10de95d (19 files): 5 findings: q1 medium integration (search does not show kind), q2 medium naming (leftover 'tool' prose), q3 low inconsistency (login-gated drafting vs refusal; superseded by D-13), q4 low (jocasta-validate header sentence), q5 low (missing blank line in init-connect.md). Orchestrator spot-checked all five against the files."
+    },
+    {
+      "timestamp": "2026-12-09T09:00:09-05:00",
+      "note": "User triage: fix all five quality findings now. Added qual-q1 (q1) and qual-q2 (q2-q5); q3's fix cites charter D-13 rather than T-4, which D-13 resolved. Recomputed parallel_plan: wave 4 = [qual-q1, qual-q2], disjoint files."
+    },
+    {
+      "timestamp": "2026-12-09T09:00:10-05:00",
+      "note": "Dispatched task qual-q1 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-d11-task-qual-q1"
+    },
+    {
+      "timestamp": "2026-12-09T09:00:10-05:00",
+      "note": "Dispatched task qual-q2 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-d11-task-qual-q2"
     }
   ],
   "plan_review_state": {
@@ -938,7 +1120,7 @@
     }
   ],
   "parallel_plan": {
-    "computed_at": "2026-12-08T11:19:16-05:00",
+    "computed_at": "2026-12-09T09:00:08-05:00",
     "base_branch": "main",
     "cycle_base_sha": "16cd1302e5d92a9fcff7c120f3726bb155b508b4",
     "waves": [
@@ -964,6 +1146,14 @@
           "sec-sec2"
         ],
         "notes": "Security remediation. sec-sec1 (both trust policies, both workflows, init-connect.md, both READMEs, test_template, test_init_connect_reference) and sec-sec2 (register.md, test_register_reference) touch disjoint files and share no config or fixture."
+      },
+      {
+        "id": 4,
+        "tasks": [
+          "qual-q1",
+          "qual-q2"
+        ],
+        "notes": "Quality remediation. qual-q1 (search.md, test_search_reference) and qual-q2 (schema.md, register.md, SKILL.md, both READMEs, entries/README, the validate policy, init-connect.md, test_register_reference, test_plugin_skeleton, test_template) touch disjoint files."
       }
     ],
     "predicted_files": {
@@ -1006,6 +1196,23 @@
       "sec-sec2": [
         "skills/jocasta/references/register.md",
         "tests/test_register_reference.py"
+      ],
+      "qual-q1": [
+        "skills/jocasta/references/search.md",
+        "tests/test_search_reference.py"
+      ],
+      "qual-q2": [
+        "skills/jocasta/references/schema.md",
+        "skills/jocasta/references/register.md",
+        "skills/jocasta/SKILL.md",
+        "README.md",
+        "template/README.md",
+        "template/entries/README.md",
+        "template/.github/chainguard/jocasta-validate.sts.yaml",
+        "skills/jocasta/references/init-connect.md",
+        "tests/test_register_reference.py",
+        "tests/test_plugin_skeleton.py",
+        "tests/test_template.py"
       ]
     }
   },
@@ -1032,6 +1239,29 @@
       "source": "transcript",
       "recorded_at": "2026-12-07T22:20:51-05:00",
       "gate": "security"
+    },
+    {
+      "agent_id": "a16312d4dab12d1fb",
+      "parent_agent_id": null,
+      "agent_type": "mab-harness:harness-quality-reviewer",
+      "role": "quality_reviewer",
+      "spawn_depth": 1,
+      "attempt": null,
+      "model_requested": "sonnet",
+      "model_resolved": "claude-sonnet-5-5",
+      "effort": "high",
+      "turns": 17,
+      "input_tokens": 36,
+      "output_tokens": 10965,
+      "cache_read_tokens": 914765,
+      "cache_creation_tokens": 85903,
+      "tool_uses": 19,
+      "started_at": "2026-12-08T22:14:50.880Z",
+      "ended_at": "2026-12-08T22:16:19.983Z",
+      "duration_ms": 89103,
+      "source": "transcript",
+      "recorded_at": "2026-12-08T17:16:50-05:00",
+      "gate": "quality"
     }
   ]
 }
