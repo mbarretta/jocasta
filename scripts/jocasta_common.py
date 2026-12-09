@@ -283,6 +283,67 @@ def is_http_url(value: object) -> bool:
     return parts.scheme in ("http", "https") and bool(parts.hostname)
 
 
+# Query parameter names that carry a credential by themselves (charter D-13,
+# P-4): a source whose query names one of these is refused, flagged or not,
+# because the address is then a permanent access grant in git history. The one
+# list: matched case-insensitively against the whole decoded name, so `monkey`
+# does not match `key`. schema.md's `source` row documents the same list.
+CREDENTIAL_PARAMS = (
+    "X-Amz-Signature",
+    "X-Amz-Credential",
+    "X-Amz-Security-Token",
+    "X-Goog-Signature",
+    "X-Goog-Credential",
+    "AWSAccessKeyId",
+    "sig",
+    "signature",
+    "token",
+    "access_token",
+    "id_token",
+    "refresh_token",
+    "auth_token",
+    "key",
+    "api_key",
+    "apikey",
+    "client_secret",
+    "secret",
+    "password",
+)
+_CREDENTIAL_PARAMS_FOLDED = {name.casefold(): name for name in CREDENTIAL_PARAMS}
+CREDENTIAL_USERINFO = "userinfo"
+
+
+def source_credential(url: object) -> str | None:
+    """The part of ``url`` that carries a credential, or ``None`` when it carries none.
+
+    Returns ``"userinfo"`` when the address has any userinfo (``user@host`` or
+    ``user:secret@host``), else the ``CREDENTIAL_PARAMS`` entry that a query
+    parameter name matches, case-insensitively. The return value is always one
+    of those fixed words, never text taken from ``url``, so a caller can print
+    it without printing the secret. Runs on any string, http(s) or not, and
+    never touches the network.
+    """
+    if not isinstance(url, str):
+        return None
+    try:
+        parts = urllib.parse.urlsplit(url.strip())
+    except ValueError:
+        return None
+    if "@" in parts.netloc:
+        return CREDENTIAL_USERINFO
+    for name, _value in urllib.parse.parse_qsl(parts.query, keep_blank_values=True):
+        listed = _CREDENTIAL_PARAMS_FOLDED.get(name.strip().casefold())
+        if listed is not None:
+            return listed
+    return None
+
+
+def credential_failure(part: str) -> str:
+    """What every caller says when a source is refused for ``part``; it never carries the address."""
+    what = CREDENTIAL_USERINFO if part == CREDENTIAL_USERINFO else f"query parameter `{part}`"
+    return f"carries a credential ({what}); give an address that relies on the reader's own access"
+
+
 def github_repo_from_url(url: object) -> tuple[str, str] | None:
     """``(owner, repo)`` for a github.com URL, else ``None``."""
     if not isinstance(url, str):

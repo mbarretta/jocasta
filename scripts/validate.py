@@ -18,7 +18,9 @@ Rules, by name (the middle field of each line):
 - ``unknown-key``    every frontmatter key is one documented in schema.md
 - ``name``           equals the filename stem, is kebab-case, and is unique
 - ``owner``          present and a GitHub login, or ``~`` for a released entry
-- ``source``         an http(s) URL that answers (skipped with ``--offline``);
+- ``source``         an http(s) URL with no credential in it (userinfo, or a
+                     signature or token query parameter; checked even with
+                     ``--offline``) that answers (skipped with ``--offline``);
                      for an entry with ``auth_required: true``, a host that
                      answers at all, with any HTTP status (charter D-13)
 - ``auth-required``  ``auth_required``, when present, is a YAML boolean (``true`` or ``false``)
@@ -257,6 +259,11 @@ def _check_owner(rel: str, owner: object) -> list[str]:
 
 
 def _check_source(rel: str, source: object, *, offline: bool, reachability: Reachability, auth_required: bool = False) -> list[str]:
+    # The credential refusal comes first, flagged or not, offline or not: a refused
+    # source is never fetched, and no line for it may print the address (D-13, P-4).
+    credential = jc.source_credential(source)
+    if credential is not None:
+        return [_line(rel, "source", jc.credential_failure(credential))]
     if not jc.is_http_url(source):
         return [_line(rel, "source", f"{source!r} is not an http(s) URL")]
     if offline:
