@@ -14,6 +14,8 @@ widen an asset's sharing to pass the source check (security finding sec2).
 import re
 from pathlib import Path
 
+import jocasta_common as jc
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 REGISTER_MD = REPO_ROOT / "skills" / "jocasta" / "references" / "register.md"
 SKILL_MD = REPO_ROOT / "skills" / "jocasta" / "SKILL.md"
@@ -256,7 +258,7 @@ def test_sign_in_question_is_asked_only_after_an_access_refusal_and_never_up_fro
     assert match, "write path lacks the source-failure paragraph"
     para = match.group(0)
     assert re.search(r"access refusal", para)
-    assert "set `auth_required: true` if the source needs a sign-in" in para
+    assert jc.ACCESS_REFUSAL_HINT in para
     assert re.search(r"one plain question", para)
     assert "need a sign-in?" in para
     assert re.search(r"On yes, add `auth_required: true`.*re-run the validator", para)
@@ -288,3 +290,40 @@ def test_unfetchable_sign_in_page_uses_the_submitters_own_sentence():
         r"for a page you cannot fetch because it is behind a sign-in, the submitter's own sentence",
         step_one,
     )
+
+
+def test_credential_names_are_marked_as_examples_and_point_at_the_schema_rule():
+    step_one = _step_one()
+    check = re.search(r"Before anything is fetched.*?(?=The validator enforces the same rule)", step_one, flags=re.DOTALL)
+    assert check, "the pre-draft credential check is missing"
+    para = check.group(0)
+    assert re.search(r"covers, for example,", para)
+    for name in ("X-Amz-Signature", "X-Goog-Signature", "sig", "sv", "se", "token", "access_token", "key"):
+        assert f"`{name}`" in para, f"credential example {name!r} is no longer named"
+    assert "Anyone-with-the-link" in para
+    assert re.search(r"examples, not the whole list", para)
+    assert re.search(r"`references/schema\.md`'s `source` rule lists every name the validator refuses", para)
+    # The pointer is real: schema.md's source rule carries the list the validator enforces.
+    schema = (REPO_ROOT / "skills" / "jocasta" / "references" / "schema.md").read_text(encoding="utf-8")
+    assert "CREDENTIAL_PARAMS" in schema
+
+
+def test_private_source_into_a_public_registry_gets_one_warning_sentence_and_no_question():
+    step_one = _step_one()
+    para = next(p for p in step_one.split("\n\n") if "`gh api repos/{registry} --jq .private`" in p)
+    # The condition: a private github.com source and a public registry from config discovery.
+    assert re.search(r"github\.com repository whose `\.private` printed `true`", para)
+    assert re.search(r"registry \(resolved by config discovery in `SKILL\.md`\) is public", para)
+    assert re.search(r"when it prints `false`", para)
+    # The sentence: private origin, who will see what once committed, and what the submitter should do.
+    assert re.search(r"one plain sentence saying it was taken from a private repository", para)
+    assert re.search(r"anyone who can read the registry will see the entry, its address, and this description", para)
+    assert re.search(r"take out anything that should not be public", para)
+    # It rides the existing draft confirmation, adds no question, and writes nothing early.
+    assert "Here is how I'd describe it" in para
+    assert re.search(r"adds no question \(charter P-2\)", para)
+    assert re.search(r"nothing is written until the submitter confirms", para)
+    # Otherwise the step reads as before.
+    assert re.search(r"When the registry is private, or the source is public, this step reads as before", para)
+    # The warning follows the draft instruction in the same step.
+    assert step_one.index("From the README, draft the body") < step_one.index("`gh api repos/{registry} --jq .private`")
