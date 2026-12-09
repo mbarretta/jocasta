@@ -221,9 +221,7 @@ def decide(entry: jc.Entry, *, probe_source: Callable[[str, bool], Probe], open_
     if credential is not None:
         return Decision(name, "skip", f"source {jc.credential_failure(credential)}; the validator refuses it, so the sweep does not probe it", rel)
     if not jc.is_http_url(source):
-        quoted = jc.quotable_source(source)
-        shown = f"source {quoted}" if quoted is not None else "source (not quoted: it contains `@`)"  # D-13, P-4
-        return Decision(name, "skip", f"{shown} is not an http(s) URL; the validator reports this", rel)
+        return Decision(name, "skip", f"{jc.not_http_url_failure(source, subject='source')}; the validator reports this", rel)
 
     result = probe_source(source, jc.entry_auth_required(fm))
     common = dict(rel=rel, attempts=result.attempts, owner=jc.entry_owner(fm), source=source)

@@ -301,6 +301,8 @@ def test_credential_names_are_marked_as_examples_and_point_at_the_schema_rule():
     for name in ("X-Amz-Signature", "X-Goog-Signature", "sig", "sv", "se", "token", "access_token", "key"):
         assert f"`{name}`" in para, f"credential example {name!r} is no longer named"
     assert "Anyone-with-the-link" in para
+    assert "`#` fragment" in para and "#/path?token=" in para, "the fragment is not named as a place a credential parameter can sit"
+    assert "scheme-relative" in para and "//user:secret@host" in para
     assert re.search(r"examples, not the whole list", para)
     assert re.search(r"`references/schema\.md`'s `source` rule lists every name the validator refuses", para)
     # The pointer is real: schema.md's source rule carries the list the validator enforces.

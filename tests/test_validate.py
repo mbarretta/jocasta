@@ -307,7 +307,7 @@ def _never_fetched(url, timeout=10.0):
 def test_credential_fixture_fails_with_exactly_that_one_line_and_never_prints_the_address():
     failures = validate.validate_registry(INVALID / "source-credential", offline=True)
     assert failures == [
-        "entries/signed-tool.md: source: carries a credential (query parameter `X-Amz-Signature`); "
+        "entries/signed-tool.md: source: carries a credential (parameter `X-Amz-Signature`); "
         "give an address that relies on the reader's own access"
     ]
     assert "0123456789abcdef" not in failures[0] and "storage.example.com" not in failures[0]
@@ -413,6 +413,23 @@ def test_newly_refused_sources_via_cli_print_no_secret(tmp_path, source):
     out = result.stdout + result.stderr
     assert "carries a credential" in out and "Traceback" not in out
     assert SECRET not in out and source not in out
+
+
+@pytest.mark.parametrize(
+    "frontmatter",
+    [
+        f'source: "https://alice:{SECRET}@example.com/x\n',
+        f"source: https://example.com/x?token={SECRET}: y\n",
+        f"name: [x\nsource: https://example.com/x?token={SECRET}\n",
+    ],
+)
+def test_malformed_frontmatter_via_cli_names_a_line_and_prints_no_secret(tmp_path, frontmatter):
+    root = _registry(tmp_path, source="https://example.com/ok")
+    (root / "entries" / "thing.md").write_text(f"---\n{frontmatter}---\nA thing.\n")
+    result = run_cli("--root", str(root), "--offline")
+    out = result.stdout + result.stderr
+    assert result.returncode == 1 and "frontmatter is not valid YAML" in out
+    assert re.search(r"line \d+", out) and SECRET not in out and "Traceback" not in out
 
 
 @pytest.mark.parametrize("source", [f"ftp:/user:{SECRET}@host/x", "mailto:someone@example.com"])

@@ -1,6 +1,7 @@
 """Tests for scripts/jocasta_common.py: entry parsing, registry loading, reachability."""
 
 import datetime as dt
+import re
 import ssl
 import subprocess
 import urllib.error
@@ -531,13 +532,18 @@ def test_a_question_mark_does_not_separate_pairs_in_the_query():
     assert jc.source_credential("https://example.com/x?a=1?token=S") is None
 
 
-def test_quotable_source_withholds_anything_with_an_at_sign():
-    assert jc.quotable_source("htps://github.com/x") == "'htps://github.com/x'"
-    assert jc.quotable_source("https://[::1/x") == "'https://[::1/x'"
-    assert jc.quotable_source("ftp:/user:SECRET@host/x") is None
-    assert jc.quotable_source("mailto:someone@example.com") is None
-    assert jc.quotable_source(["a@b"]) is None
-    assert jc.quotable_source(None) == "None"
+def test_not_http_url_failure_withholds_anything_with_an_at_sign():
+    assert jc.not_http_url_failure("htps://github.com/x") == "'htps://github.com/x' is not an http(s) URL"
+    assert jc.not_http_url_failure("https://[::1/x") == "'https://[::1/x' is not an http(s) URL"
+    assert jc.not_http_url_failure(None) == "None is not an http(s) URL"
+    assert jc.not_http_url_failure("htps://github.com/x", subject="source") == "source 'htps://github.com/x' is not an http(s) URL"
+    withheld = "is not an http(s) URL (not quoted: it contains `@`)"
+    for source in ("ftp:/user:SECRET@host/x", "mailto:someone@example.com", ["a@b"]):
+        assert jc.not_http_url_failure(source) == withheld
+        assert "SECRET" not in jc.not_http_url_failure(source)
+    assert jc.not_http_url_failure("ftp:/user:SECRET@host/x", subject="source") == (
+        "source (not quoted: it contains `@`) is not an http(s) URL"
+    )
 
 
 @pytest.mark.parametrize(
@@ -667,7 +673,7 @@ def test_schema_md_documents_every_credential_parameter_and_cites_the_charter():
 
 def test_credential_failure_names_the_part_and_nothing_else():
     assert jc.credential_failure("userinfo").startswith("carries a credential (userinfo);")
-    assert jc.credential_failure("sig").startswith("carries a credential (query parameter `sig`);")
+    assert jc.credential_failure("sig").startswith("carries a credential (parameter `sig`);")
 
 
 # --- schema vocabulary, entry_owner, failure_detail --------------------------
@@ -744,3 +750,38 @@ def test_scripts_read_auth_required_through_the_shared_helper():
         assert '.get("auth_required") is True' not in path.read_text(encoding="utf-8"), f"{path.name} re-implements entry_auth_required"
     for name in ("stale_sweep.py", "validate.py"):
         assert "jc.entry_auth_required(" in (scripts / name).read_text(encoding="utf-8"), f"{name} does not use jc.entry_auth_required"
+
+
+# --- YAML errors never quote the document (charter D-13, P-4) -----------------
+
+_SECRET_FRONTMATTERS = {
+    "unclosed-quote": 'source: "https://alice:SECRET@example.com/x\n',
+    "colon-in-value": "source: https://example.com/x?token=SECRET: y\n",
+    "open-flow": "name: [x\nsource: https://example.com/x?token=SECRET\n",
+}
+
+
+@pytest.mark.parametrize("frontmatter", list(_SECRET_FRONTMATTERS.values()), ids=list(_SECRET_FRONTMATTERS))
+def test_a_yaml_error_in_frontmatter_names_a_line_and_never_quotes_the_document(frontmatter):
+    with pytest.raises(jc.EntryError) as caught:
+        jc.parse_entry_text(f"---\n{frontmatter}---\nbody\n")
+    message = str(caught.value)
+    assert message.startswith("frontmatter is not valid YAML: ")
+    assert re.search(r"\(line \d+, column \d+\)", message)
+    assert "SECRET" not in message and "\n" not in message
+
+
+def test_a_yaml_error_without_marks_gives_a_one_line_detail_with_no_document_text():
+    bare = jc.yaml.YAMLError("source: https://example.com/x?token=SECRET")
+    detail = jc.yaml_error_detail(bare)
+    assert detail == "could not be parsed"
+    marked = jc.yaml.MarkedYAMLError(problem="bad thing")
+    assert jc.yaml_error_detail(marked) == "bad thing"
+
+
+def test_a_yaml_error_in_the_config_file_never_quotes_the_document(tmp_path):
+    (tmp_path / "jocasta.yaml").write_text("team: [x\nsource: https://example.com/x?token=SECRET\n", encoding="utf-8")
+    problems: list[tuple[str, str]] = []
+    assert jc._load_yaml_mapping(tmp_path / "jocasta.yaml", problems, required=True) is None
+    (name, detail), = problems
+    assert name == "jocasta.yaml" and "SECRET" not in detail and re.search(r"line \d+", detail)
