@@ -118,3 +118,16 @@ def test_scale_tradeoff_and_two_hundred_entry_warning_are_stated():
     assert "D-2" in text and "T-1" in text
     assert re.search(r"fetch, not an index", text, re.IGNORECASE)
     assert "200" in text and re.search(r"\bwarn", text, re.IGNORECASE)
+
+
+def test_needs_sign_in_marker_is_in_the_template_the_source_rule_and_show():
+    # Charter D-13: an entry with auth_required: true is marked beside its source; one without it is not.
+    text = _text()
+    template = _section(text, r"output").split("Rules for each line:")[0]
+    source_line = next(line for line in template.splitlines() if line.lstrip().startswith("source:"))
+    assert "needs sign-in" in source_line and "auth_required: true" in source_line
+    rule = next(line for line in text.splitlines() if line.startswith("- **source**"))
+    assert "auth_required: true" in rule and "needs sign-in" in rule
+    assert re.search(r"add nothing", rule), "the source rule does not say an unflagged entry gets no marker"
+    show = _section(text, r"`show <name>`")
+    assert "auth_required: true" in show and "needs sign-in" in show
