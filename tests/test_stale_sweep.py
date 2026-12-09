@@ -409,6 +409,53 @@ def test_flagged_dry_run_reports_no_proposal_for_a_refusal(instance, use_gh, cap
     assert "gone-tool: stale" in out and "dry run" in out
 
 
+# --- credential-bearing sources (charter D-13, P-4) ----------------------------
+
+SECRET = "s3cr3t-VALUE-9f2c"
+
+
+@pytest.mark.parametrize("flag", [None, True])
+@pytest.mark.parametrize(
+    "url, part",
+    [
+        (f"https://alice:{SECRET}@example.com/repo", "userinfo"),
+        (f"https://example.com/repo?X-Amz-Signature={SECRET}", "`X-Amz-Signature`"),
+        (f"https://github.com/example-org/signed-tool?token={SECRET}", "`token`"),
+    ],
+)
+def test_credential_bearing_source_is_skipped_never_probed_and_never_printed(instance, use_gh, capsys, url, part, flag):
+    instance.write_entry("signed-tool", entry_text("signed-tool", source=url, auth_required=flag))
+    instance.write_entry("live-tool", entry_text("live-tool"))
+    instance.commit_and_push()
+    gh = use_gh(FakeGh())
+    probe = FakeReachability({source("live-tool"): [UP]})
+
+    rc, sleeps = sweep(instance, probe)
+
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert probe.calls == [source("live-tool")], "the credential-bearing source must never be probed"
+    assert sleeps == [] and gh.writes == [] and instance.remote_branches() == ["main"]
+    line = next(l for l in captured.out.splitlines() if l.startswith("signed-tool:"))
+    assert line.startswith("signed-tool: skipped; source carries a credential (") and part in line
+    for text in (captured.out, captured.err):
+        assert SECRET not in text and "example.com" not in text
+    assert "live-tool: reachable" in captured.out and "1 skipped" in captured.out and "0 stale" in captured.out
+
+
+def test_credential_bearing_source_is_not_proposed_even_in_a_dry_run(instance, use_gh, capsys):
+    instance.write_entry("signed-tool", entry_text("signed-tool", source=f"https://example.com/repo?sig={SECRET}"))
+    instance.commit_and_push()
+    use_gh(FakeGh())
+    probe = FakeReachability({})
+
+    rc, _ = sweep(instance, probe, dry_run=True)
+
+    out = capsys.readouterr().out
+    assert rc == 0 and probe.calls == []
+    assert "would open" not in out and "stale (" not in out and SECRET not in out
+
+
 def test_unreachable_once_then_reachable_is_not_flagged(instance, use_gh, capsys):
     instance.write_entry("flaky-tool", entry_text("flaky-tool"))
     instance.commit_and_push()

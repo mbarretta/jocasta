@@ -454,6 +454,76 @@ def test_is_access_refusal(url, reason, expected):
     assert jc.is_access_refusal(url, reason) is expected
 
 
+# --- source_credential (charter D-13, P-4) -----------------------------------
+
+LISTED_PARAMS = ("X-Amz-Signature", "X-Amz-Credential", "X-Goog-Signature", "X-Goog-Credential", "sig", "token", "access_token", "key", "api_key")
+
+
+def test_credential_param_list_names_at_least_the_documented_parameters():
+    assert set(LISTED_PARAMS) <= set(jc.CREDENTIAL_PARAMS)
+
+
+@pytest.mark.parametrize("url", ["https://alice@example.com/repo", "https://alice:hunter2@example.com/repo", "https://:hunter2@example.com/", "https://@example.com/"])
+def test_source_credential_finds_userinfo(url):
+    assert jc.source_credential(url) == "userinfo"
+
+
+@pytest.mark.parametrize("param", jc.CREDENTIAL_PARAMS)
+def test_source_credential_finds_every_listed_parameter(param):
+    assert jc.source_credential(f"https://example.com/file?{param}=abc") == param
+    assert jc.source_credential(f"https://example.com/file?tab=readme&{param}=abc&page=2") == param
+
+
+@pytest.mark.parametrize("variant", ["x-amz-signature", "X-AMZ-SIGNATURE", "SIG", "Access_Token", "API_KEY", "Key"])
+def test_source_credential_is_case_insensitive_and_reports_the_listed_name(variant):
+    found = jc.source_credential(f"https://example.com/file?{variant}=abc")
+    assert found is not None and found.casefold() == variant.casefold() and found in jc.CREDENTIAL_PARAMS
+
+
+def test_source_credential_decodes_the_parameter_name():
+    assert jc.source_credential("https://example.com/file?%74oken=abc") == "token"
+
+
+@pytest.mark.parametrize("name", ["monkey", "keyboard", "tokens", "mysig", "signature_help", "sigma", "api_keys", "pkey", "keys"])
+def test_source_credential_ignores_names_that_only_contain_a_listed_word(name):
+    assert jc.source_credential(f"https://example.com/file?{name}=abc") is None
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.com/repo",
+        "https://github.com/example-org/tool",
+        "https://example.com/docs?tab=readme",
+        "https://example.com/docs?page=2&sort=asc",
+        "https://example.com/docs?monkey=1",
+        "https://example.com/path/with@sign/in/it",
+        "https://example.com/docs?email=alice@example.com",
+        "",
+        "not a url",
+    ],
+)
+def test_source_credential_passes_harmless_addresses(url):
+    assert jc.source_credential(url) is None
+
+
+@pytest.mark.parametrize("value", [None, 42, ["https://a@example.com/"], {"source": "x"}])
+def test_source_credential_ignores_non_strings(value):
+    assert jc.source_credential(value) is None
+
+def test_schema_md_documents_every_credential_parameter_and_cites_the_charter():
+    schema = (Path(__file__).resolve().parent.parent / "skills" / "jocasta" / "references" / "schema.md").read_text(encoding="utf-8")
+    row = next(line for line in schema.splitlines() if line.startswith("| `source` |"))
+    for param in jc.CREDENTIAL_PARAMS:
+        assert f"`{param}`" in row, f"schema.md's source row does not list {param!r}"
+    assert "userinfo" in row and "D-13" in row and "P-4" in row
+
+
+def test_credential_failure_names_the_part_and_nothing_else():
+    assert jc.credential_failure("userinfo").startswith("carries a credential (userinfo);")
+    assert jc.credential_failure("sig").startswith("carries a credential (query parameter `sig`);")
+
+
 # --- schema vocabulary, entry_owner, failure_detail --------------------------
 
 

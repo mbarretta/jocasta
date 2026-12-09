@@ -87,6 +87,7 @@ INVALID_CASES = [
     ("name-duplicate", "name", "duplicate"),
     ("owner-missing", "owner", "missing"),
     ("source-invalid", "source", "http"),
+    ("source-credential", "source", "X-Amz-Signature"),
     ("auth-required-invalid", "auth-required", "boolean"),
     ("kind-invalid", "kind", "webapp"),
     ("status-invalid", "status", "retired"),
@@ -292,6 +293,67 @@ def test_flagged_entry_is_not_checked_under_offline(tmp_path, monkeypatch):
     monkeypatch.setattr(jc, "urlopen", lambda req, timeout: pytest.fail("offline must not touch the network"))
     root = _registry(tmp_path, source="https://docs.example.com/page", flag="true")
     assert validate.validate_registry(root, offline=True) == []
+
+
+# --- credential-bearing sources (charter D-13, P-4) ----------------------------
+
+SECRET = "s3cr3t-VALUE-9f2c"
+
+
+def _never_fetched(url, timeout=10.0):
+    pytest.fail("a credential-bearing source must never be fetched")
+
+
+def test_credential_fixture_fails_with_exactly_that_one_line_and_never_prints_the_address():
+    failures = validate.validate_registry(INVALID / "source-credential", offline=True)
+    assert failures == [
+        "entries/signed-tool.md: source: carries a credential (query parameter `X-Amz-Signature`); "
+        "give an address that relies on the reader's own access"
+    ]
+    assert "0123456789abcdef" not in failures[0] and "storage.example.com" not in failures[0]
+
+
+@pytest.mark.parametrize("flag", [None, "false", "true"])
+@pytest.mark.parametrize("offline", [True, False])
+@pytest.mark.parametrize(
+    "source, part",
+    [
+        ("https://alice@example.com/repo", "userinfo"),
+        (f"https://alice:{SECRET}@example.com/repo", "userinfo"),
+        (f"https://example.com/repo?X-Amz-Signature={SECRET}", "X-Amz-Signature"),
+        (f"https://example.com/repo?X-Amz-Credential={SECRET}", "X-Amz-Credential"),
+        (f"https://example.com/repo?X-Goog-Signature={SECRET}", "X-Goog-Signature"),
+        (f"https://example.com/repo?X-Goog-Credential={SECRET}", "X-Goog-Credential"),
+        (f"https://example.com/repo?sig={SECRET}", "sig"),
+        (f"https://example.com/repo?tab=readme&token={SECRET}", "token"),
+        (f"https://example.com/repo?access_token={SECRET}", "access_token"),
+        (f"https://example.com/repo?KEY={SECRET}", "key"),
+        (f"https://example.com/repo?Api_Key={SECRET}", "api_key"),
+        (f"https://github.com/example-org/tool?token={SECRET}", "token"),
+        (f"ssh://git:{SECRET}@example.com/repo.git", "userinfo"),
+    ],
+)
+def test_credential_bearing_source_is_refused_without_a_fetch_and_without_the_secret(tmp_path, source, part, offline, flag):
+    root = _registry(tmp_path, source=source, flag=flag)
+    failures = validate.validate_registry(root, offline=offline, reachability=_never_fetched)
+    assert len(failures) == 1 and failures[0].startswith("entries/thing.md: source: carries a credential (")
+    assert part in failures[0]
+    assert SECRET not in failures[0] and source not in failures[0] and "example.com" not in failures[0]
+
+
+def test_credential_bearing_source_via_cli_prints_no_secret_and_exits_1(tmp_path):
+    root = _registry(tmp_path, source=f"https://alice:{SECRET}@example.com/repo?tab=readme")
+    result = run_cli("--root", str(root), "--offline")
+    assert result.returncode == 1
+    assert "userinfo" in result.stdout
+    assert SECRET not in result.stdout + result.stderr and "example.com" not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("query", ["?tab=readme", "?monkey=1&keyboard=2", "?page=2&sort=asc#section"])
+def test_ordinary_query_parameters_are_not_refused(tmp_path, query):
+    root = _registry(tmp_path, source=f"https://example.com/docs{query}")
+    assert validate.validate_registry(root, offline=True) == []
+    assert validate.validate_registry(root, reachability=lambda url, timeout=10.0: (True, "ok")) == []
 
 
 def test_validate_help_lists_the_same_flags():

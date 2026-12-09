@@ -38,7 +38,7 @@ Before anything is fetched, drafted, or normalized, check the address for creden
 
 > Nothing written. That address carries a credential (`<the userinfo or the parameter name>`), and an entry is committed to the registry's git history, where everyone who can read the registry can read it. Give me an address that works with the reader's own access, such as the plain link to the page, repo, or file without the signature or token, and I will register that.
 
-Do not strip the credential and carry on with a guess; the submitter supplies the clean address, and the check runs again on it.
+Do not strip the credential and carry on with a guess; the submitter supplies the clean address, and the check runs again on it. The validator enforces the same rule on every source, flagged or not and even under `--offline` (charter D-13, P-4), so a hand edit or a pull request cannot land a credential either; this check stays so the refusal comes before anything is drafted.
 
 Never suggest making an asset public, or widening who can open it, to get past the `source` check. The check is not worth an exposure, and a reader who needs access should get it through the owner, not through this archive.
 

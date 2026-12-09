@@ -200,6 +200,18 @@ def test_source_step_refuses_credential_bearing_addresses_before_anything_is_fet
     assert re.search(r"never repeat its value", lowered)
 
 
+def test_credential_check_says_the_validator_enforces_the_same_rule_and_keeps_its_own():
+    step_one = _step_one()
+    lowered = step_one.lower()
+    sentence = re.search(r"the validator enforces the same rule[^.]*\.[^.]*\.", lowered)
+    assert sentence, "the credential check does not say the validator enforces the same rule"
+    for phrase in ("flagged or not", "--offline", "d-13", "p-4", "comes before anything is drafted"):
+        assert phrase in sentence.group(0), f"the validator sentence lacks {phrase!r}"
+    # The pre-draft check is kept, and the sentence sits after it, not instead of it.
+    assert lowered.index("for credentials") < sentence.start()
+    assert "nothing written" in lowered
+
+
 def test_source_check_never_widens_sharing_and_names_the_login_case_as_d13():
     text = _text()
     lowered = text.lower()

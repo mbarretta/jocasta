@@ -17,7 +17,10 @@ For every entry:
 
 1. ``status: deprecated`` is skipped with a notice. An entry whose frontmatter
    cannot be read, or has no usable ``source``/``status``, is skipped too; the
-   validator, not the sweep, reports those.
+   validator, not the sweep, reports those. So is an entry whose source carries
+   a credential (``jocasta_common.source_credential``; charter D-13, P-4): the
+   notice names the entry and the offending part, never the address, and the
+   source is never probed or proposed for deprecation.
 2. The source is checked with ``jocasta_common.check_source``, which is
    ``is_reachable`` for most entries. If it fails, the check is repeated after
    a short pause, and the entry is stale only when both attempts fail. One
@@ -212,6 +215,11 @@ def decide(entry: jc.Entry, *, probe_source: Callable[[str, bool], Probe], open_
         return Decision(name, "skip", f"status {status!r} is not active or deprecated; the validator reports this", rel)
 
     source = fm.get("source")
+    # A credential-bearing source is never probed and never proposed for deprecation
+    # (charter D-13, P-4); the notice names the part and never the address.
+    credential = jc.source_credential(source)
+    if credential is not None:
+        return Decision(name, "skip", f"source {jc.credential_failure(credential)}; the validator refuses it, so the sweep does not probe it", rel)
     if not jc.is_http_url(source):
         return Decision(name, "skip", f"source {source!r} is not an http(s) URL; the validator reports this", rel)
 
