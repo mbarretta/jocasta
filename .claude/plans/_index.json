@@ -3,7 +3,7 @@
     {
       "slug": "improve-d11-asset-kinds",
       "title": "Realign the validator, register protocol, and docs with D-11's any-address scope; give validate a read-only identity",
-      "status": "in_progress",
+      "status": "complete",
       "mode": "dev",
       "parallelism": "auto",
       "autonomy": "interactive",
@@ -14,7 +14,7 @@
       "wave_tasks_in_flight": [],
       "paused_reason": "",
       "deferred_open": 0,
-      "updated": "2026-12-09T09:24:54-05:00",
+      "updated": "2026-12-09T09:25:36-05:00",
       "path": "/Users/michael.barretta/workspace/github/mbarretta/jocasta/.claude/plans/improve-d11-asset-kinds.json"
     },
     {

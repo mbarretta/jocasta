@@ -1,13 +1,12 @@
 {
   "charter_path": "CHARTER.md",
   "last_reconcile": {
-    "at": "2026-09-07T12:16:32-04:00",
-    "plan_slug": "feat-jocasta-v1",
+    "at": "2026-12-09T09:25:35-05:00",
+    "plan_slug": "improve-d11-asset-kinds",
     "amendments": [
-      "D-8",
-      "D-9",
-      "D-10",
-      "T-2 resolved"
+      "D-13",
+      "T-4 resolved",
+      "T-5 opened"
     ]
   },
   "last_drift_review": {

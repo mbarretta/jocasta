@@ -4,7 +4,7 @@
   "kind": "improvement",
   "mode": "dev",
   "created": "2026-12-07",
-  "status": "in_progress",
+  "status": "complete",
   "context": "The 2026-12-07 drift review (charter v2.0, after the D-11 re-founding) found that the machinery still enforces superseded D-4: the validator's kind enum (cli, script, skill), register.md's refusal of hosted services and documents, SKILL.md's description and Boundaries bullet, and both READMEs still admit only locally runnable tools, so a hosted demo, deck, doc, or web app cannot be registered (findings dr1, dr3). The user chose: kind becomes an asset-type label with eight values (cli, script, skill, demo, app, doc, deck, video); the change ships in place under schema_version 1, because the new list is a superset and every existing entry stays valid, and the v1 tag is moved forward after merge with separate approval so every instance's pinned actions accept the new kinds. Finding dr2 (http(s)-only sources; 401/403 treated as dead) sits on open tension T-4 and is explicitly out of scope. The user also adopted deferral d13 from feat-jocasta-v1 (a read-only OctoSTS identity for validate); d12 and d14 (CLAUDE.md one-liners) are fixed by direct edit outside the harness because harness contexts never write CLAUDE.md.",
   "charter": {
     "path": "CHARTER.md",
@@ -14,8 +14,12 @@
       "R-6"
     ],
     "tensions": [],
-    "reconciled_at": null,
-    "amendments": []
+    "reconciled_at": "2026-12-09T09:25:35-05:00",
+    "amendments": [
+      "D-13",
+      "T-4 resolved",
+      "T-5 opened"
+    ]
   },
   "verification": "uv run pytest -q && uv run python scripts/validate.py --root template --offline",
   "constraints": [
@@ -1216,6 +1220,14 @@
     {
       "timestamp": "2026-12-09T09:24:54-05:00",
       "note": "Wave 4 consolidated: qual-q1 and qual-q2 merged into main (632bd01, 286b227); post-merge suite 415 passed with a checked exit status, template validates clean; q1-q5 remediated."
+    },
+    {
+      "timestamp": "2026-12-09T09:25:35-05:00",
+      "note": "Deferred-items review: no open deferrals (the ledger is empty), so skipped silently."
+    },
+    {
+      "timestamp": "2026-12-09T09:25:35-05:00",
+      "note": "Charter reconcile: one amendment this cycle, D-13 (T-4 resolved, T-5 opened), recorded mid-cycle through /charter with the user's approval. Nothing else qualifies. The per-workflow trust policies, the job_workflow_ref binding and the immutable subject are choices inside D-10/D-12's scope and reinterpret no U, R, N or P. The kind widening and the asset wording carry out D-11, and the credential refusal is part of D-13. No new tension."
     }
   ],
   "plan_review_state": {
