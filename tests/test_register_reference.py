@@ -212,7 +212,7 @@ def test_credential_check_says_the_validator_enforces_the_same_rule_and_keeps_it
     assert "nothing written" in lowered
 
 
-def test_source_check_never_widens_sharing_and_names_the_login_case_as_d13():
+def test_source_check_never_widens_sharing_and_a_sign_in_source_is_admitted_under_d13():
     text = _text()
     lowered = text.lower()
     # The never-widen rule is stated in the source step and again where the validator's source failure is handled.
@@ -221,14 +221,70 @@ def test_source_check_never_widens_sharing_and_names_the_login_case_as_d13():
     write = _section(text, r"write")
     assert re.search(widen, write, re.IGNORECASE), "write path lacks the never-widen-sharing sentence"
     assert "widening" in write.lower()
-    # An address that is right but sits behind a login writes nothing and cites D-13, which resolved T-4.
-    login = re.search(r"behind a login.*?(?=^4\. \*\*Commit)", write, flags=re.DOTALL | re.MULTILINE)
-    assert login, "write path does not handle a source behind a login"
-    assert "nothing" in login.group(0).lower() and "D-13" in login.group(0)
-    assert "cannot record" in login.group(0)
+    # The old interim refusal is gone, in the admission note, the source-failure handling, and its quoted message.
+    for phrase in ("cannot record yet", "cannot record an asset it cannot check", "register it again", "cannot be recorded yet"):
+        assert phrase not in lowered, f"the interim sign-in refusal wording {phrase!r} is still present"
+    assert not re.search(r"cannot (?:be )?record(?:ed)?\b[^.]*\byet\b", lowered)
+    # The admission section names D-13 and admits the asset instead.
+    admit = _section(text, r"admit")
+    assert "D-13" in admit and "auth_required: true" in admit
+    assert re.search(r"admitted like any other", admit)
     # The old path that left the submitter to say which, and steered them to host it more openly, is gone.
     assert "the submitter must say which" not in lowered
     assert "somewhere it can be reached" not in lowered
     # The refusal for a thing with no address keeps its meaning.
-    assert "no address" in _section(text, r"admit").lower()
+    assert "no address" in admit.lower()
     assert "does not exist" not in lowered
+
+
+def test_github_source_reads_private_and_sets_the_flag_without_asking():
+    step_one = _step_one()
+    lowered = step_one.lower()
+    assert "gh api repos/{o}/{r} --jq .private" in step_one
+    sentence = next(s for s in re.split(r"(?<=[.;])\s+", step_one) if ".private" in s)
+    assert "`auth_required: true`" in sentence and "without asking" in sentence
+    assert re.search(r"prints `false`, or the call fails, leave the key out", step_one)
+    # The read comes after normalizing the address and before the README fetch and draft.
+    assert lowered.index("normalize the address") < lowered.index(".private") < lowered.index("gh api repos/{o}/{r}/readme")
+    # Any other host is asked nothing up front.
+    assert re.search(r"any other host, ask nothing up front", lowered)
+
+
+def test_sign_in_question_is_asked_only_after_an_access_refusal_and_never_up_front():
+    write = _section(_text(), r"write")
+    match = re.search(r"A `source` failure has two causes\..*?(?=^   Never suggest making the asset public)", write, flags=re.DOTALL | re.MULTILINE)
+    assert match, "write path lacks the source-failure paragraph"
+    para = match.group(0)
+    assert re.search(r"access refusal", para)
+    assert "set `auth_required: true` if the source needs a sign-in" in para
+    assert re.search(r"one plain question", para)
+    assert "need a sign-in?" in para
+    assert re.search(r"On yes, add `auth_required: true`.*re-run the validator", para)
+    assert re.search(r"On no, treat the failure as a mistyped address", para)
+    assert re.search(r"never put up front", para)
+    # The question counts toward the three-question cap only when it is actually asked.
+    assert re.search(r"only when it is actually asked", para)
+    assert re.search(r"at most three short questions", _text())
+    # It never becomes a step of the interview table.
+    interview = _section(_text(), r"interview")
+    table = [line for line in interview.splitlines() if line.startswith("| ")]
+    assert not any("sign-in" in line.lower() for line in table)
+
+
+def test_entry_template_shows_auth_required_only_when_the_flag_is_set():
+    write = _section(_text(), r"write")
+    lines = [line.strip() for line in write.splitlines()]
+    assert "auth_required: true" in lines, "the entry template does not show the auth_required line"
+    # Schema order: after source, before kind.
+    assert lines.index("source: <normalized URL>") + 1 == lines.index("auth_required: true")
+    assert lines[lines.index("auth_required: true") + 1].startswith("kind:")
+    assert re.search(r"writing `auth_required` only when the flag is set", write)
+    assert re.search(r"`auth_required: false` is never written", write)
+
+
+def test_unfetchable_sign_in_page_uses_the_submitters_own_sentence():
+    step_one = _step_one()
+    assert re.search(
+        r"for a page you cannot fetch because it is behind a sign-in, the submitter's own sentence",
+        step_one,
+    )
