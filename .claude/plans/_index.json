@@ -1,6 +1,26 @@
 {
   "plans": [
     {
+      "slug": "improve-credential-gate",
+      "title": "Close the credential gate's remaining gaps and warn before a private README goes into a public registry (charter D-13)",
+      "status": "in_progress",
+      "mode": "dev",
+      "parallelism": "auto",
+      "autonomy": "managed",
+      "tasks_total": 2,
+      "tasks_complete": 0,
+      "wave_state": "in_flight",
+      "current_wave": 1,
+      "wave_tasks_in_flight": [
+        "1",
+        "2"
+      ],
+      "paused_reason": "",
+      "deferred_open": 0,
+      "updated": "2026-12-09T14:14:34-05:00",
+      "path": "/Users/michael.barretta/workspace/github/mbarretta/jocasta/.claude/plans/improve-credential-gate.json"
+    },
+    {
       "slug": "feat-auth-required-sources",
       "title": "Admit sources behind a sign-in with an optional auth_required flag, and refuse credential-bearing sources (charter D-13)",
       "status": "complete",
@@ -13,8 +33,8 @@
       "current_wave": null,
       "wave_tasks_in_flight": [],
       "paused_reason": "",
-      "deferred_open": 5,
-      "updated": "2026-12-09T11:14:06-05:00",
+      "deferred_open": 0,
+      "updated": "2026-12-09T14:12:31-05:00",
       "path": "/Users/michael.barretta/workspace/github/mbarretta/jocasta/.claude/plans/feat-auth-required-sources.json"
     },
     {

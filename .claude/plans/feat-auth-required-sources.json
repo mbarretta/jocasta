@@ -15,7 +15,7 @@
       "R-6"
     ],
     "tensions": [],
-    "reconciled_at": null,
+    "reconciled_at": "2026-12-09T14:10:49-05:00",
     "amendments": []
   },
   "verification": "uv run pytest -q && uv run python scripts/validate.py --root template --offline",
@@ -51,12 +51,12 @@
       "reason_code": "contract",
       "location": "scripts/jocasta_common.py:328-337",
       "note": "Credential gate does not inspect URL fragments or ;-separated query parameters; widening it needs a D-13 amendment first (managed run: carried for interactive review).",
-      "status": "carried",
+      "status": "converted",
       "deferred_at": "2026-12-09T11:12:23-05:00",
-      "resolved_at": null,
-      "resolution_task_id": "",
-      "resolved_by_plan": "",
-      "reason": ""
+      "resolved_at": "2026-12-09T14:12:30-05:00",
+      "resolution_task_id": "1",
+      "resolved_by_plan": "improve-credential-gate",
+      "reason": "user reviewed d1-d5 one at a time and chose to fix each"
     },
     {
       "id": "d2",
@@ -67,12 +67,12 @@
       "reason_code": "",
       "location": "scripts/jocasta_common.py:291-311",
       "note": "Add private_token and access_key to CREDENTIAL_PARAMS, schema.md's source row, and tests/test_common.py's per-parameter cases (managed run: carried for interactive review).",
-      "status": "carried",
+      "status": "converted",
       "deferred_at": "2026-12-09T11:12:23-05:00",
-      "resolved_at": null,
-      "resolution_task_id": "",
-      "resolved_by_plan": "",
-      "reason": ""
+      "resolved_at": "2026-12-09T14:12:30-05:00",
+      "resolution_task_id": "1",
+      "resolved_by_plan": "improve-credential-gate",
+      "reason": "user reviewed d1-d5 one at a time and chose to fix each"
     },
     {
       "id": "d3",
@@ -83,12 +83,12 @@
       "reason_code": "",
       "location": "skills/jocasta/references/register.md:37",
       "note": "register.md's credential-parameter list is a hand-written subset of CREDENTIAL_PARAMS beside a sentence saying the validator enforces the same rule; point it at schema.md's source row instead (managed run: carried for interactive review).",
-      "status": "carried",
+      "status": "converted",
       "deferred_at": "2026-12-09T11:13:56-05:00",
-      "resolved_at": null,
-      "resolution_task_id": "",
-      "resolved_by_plan": "",
-      "reason": ""
+      "resolved_at": "2026-12-09T14:12:31-05:00",
+      "resolution_task_id": "2",
+      "resolved_by_plan": "improve-credential-gate",
+      "reason": "user reviewed d1-d5 one at a time and chose to fix each"
     },
     {
       "id": "d4",
@@ -99,12 +99,12 @@
       "reason_code": "",
       "location": "scripts/validate.py:217",
       "note": "fm.get('auth_required') is True is encoded in validate.py and stale_sweep.py; add jc.entry_auth_required(fm) next to entry_owner and call it at both sites (managed run: carried for interactive review).",
-      "status": "carried",
+      "status": "converted",
       "deferred_at": "2026-12-09T11:13:56-05:00",
-      "resolved_at": null,
-      "resolution_task_id": "",
-      "resolved_by_plan": "",
-      "reason": ""
+      "resolved_at": "2026-12-09T14:12:31-05:00",
+      "resolution_task_id": "1",
+      "resolved_by_plan": "improve-credential-gate",
+      "reason": "user reviewed d1-d5 one at a time and chose to fix each"
     },
     {
       "id": "d5",
@@ -115,12 +115,12 @@
       "reason_code": "",
       "location": "tests/test_register_reference.py:259",
       "note": "Tie the register.md hint cue test (and test_validate HINT) to jc.ACCESS_REFUSAL_HINT instead of a hardcoded literal (managed run: carried for interactive review).",
-      "status": "carried",
+      "status": "converted",
       "deferred_at": "2026-12-09T11:13:57-05:00",
-      "resolved_at": null,
-      "resolution_task_id": "",
-      "resolved_by_plan": "",
-      "reason": ""
+      "resolved_at": "2026-12-09T14:12:31-05:00",
+      "resolution_task_id": "1,2",
+      "resolved_by_plan": "improve-credential-gate",
+      "reason": "user reviewed d1-d5 one at a time and chose to fix each"
     }
   ],
   "gap_notes": [],
@@ -304,6 +304,10 @@
     {
       "timestamp": "2026-12-09T11:14:05-05:00",
       "note": "Phase 7.65: no open deferrals (d1-d5 are all carried from the 7.5/7.6 gates); skipped."
+    },
+    {
+      "timestamp": "2026-12-09T14:10:49-05:00",
+      "note": "Charter reconciled with the user present: charter untouched; the cycle implemented D-13 as recorded, and the follow-up decisions (wider credential gate, no D-14) sit inside D-13 by the user's call."
     }
   ],
   "tasks": [

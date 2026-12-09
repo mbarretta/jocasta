@@ -1,13 +1,9 @@
 {
   "charter_path": "CHARTER.md",
   "last_reconcile": {
-    "at": "2026-12-09T09:25:35-05:00",
-    "plan_slug": "improve-d11-asset-kinds",
-    "amendments": [
-      "D-13",
-      "T-4 resolved",
-      "T-5 opened"
-    ]
+    "at": "2026-12-09T14:10:49-05:00",
+    "plan_slug": "feat-auth-required-sources",
+    "amendments": []
   },
   "last_drift_review": {
     "at": "2026-12-07T16:23:22-05:00",
