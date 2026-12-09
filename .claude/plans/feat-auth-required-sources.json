@@ -97,6 +97,10 @@
     {
       "timestamp": "2026-12-09T10:55:15-05:00",
       "note": "Ran post-merge build: 2 commands; all succeeded (517 passed; template validates clean)."
+    },
+    {
+      "timestamp": "2026-12-09T10:55:31-05:00",
+      "note": "Dispatched task 2 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-auth-task-2 (managed: single-task wave goes to a runner)"
     }
   ],
   "tasks": [
@@ -258,7 +262,7 @@
     {
       "id": "2",
       "title": "Refuse credential-bearing sources in the validator and the stale sweep (charter D-13, P-4)",
-      "status": "pending",
+      "status": "in_progress",
       "depends_on": [
         "1"
       ],
@@ -316,7 +320,9 @@
         "tests/test_stale_sweep.py",
         "tests/test_register_reference.py",
         "tests/fixtures/"
-      ]
+      ],
+      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-auth-task-2",
+      "branch": "harness/feat-auth-required-sources/task-2"
     },
     {
       "id": "3",
