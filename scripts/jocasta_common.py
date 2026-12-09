@@ -155,7 +155,7 @@ def parse_entry_text(text: str) -> tuple[dict, str]:
     try:
         data = yaml.safe_load(raw)
     except yaml.YAMLError as exc:
-        raise EntryError(f"frontmatter is not valid YAML: {one_line(exc)}") from exc
+        raise EntryError(f"frontmatter is not valid YAML: {yaml_error_detail(exc, line_offset=1)}") from exc
 
     if data is None:
         raise EntryError("frontmatter is empty")
@@ -181,6 +181,25 @@ def entry_owner(frontmatter: dict) -> str | None:
 def one_line(value: object) -> str:
     """Collapse an exception or message to a single line for a failure detail."""
     return " ".join(str(value).split())
+
+
+def yaml_error_detail(exc: yaml.YAMLError, *, line_offset: int = 0) -> str:
+    """One line saying what is wrong with a YAML document and where, without quoting any of it.
+
+    PyYAML's ``str(exc)`` prints the offending line of the document, so a malformed
+    frontmatter beside a credential-bearing ``source`` would print the credential
+    (charter D-13, P-4). This keeps only the error's ``context`` and ``problem`` text
+    and the 1-based line and column of its mark; ``line_offset`` shifts the line when the
+    parsed text began below the top of its file.
+    """
+    parts = [one_line(text) for text in (getattr(exc, "context", None), getattr(exc, "problem", None)) if text]
+    mark = getattr(exc, "problem_mark", None) or getattr(exc, "context_mark", None)
+    if not parts:
+        parts = ["could not be parsed"]
+    detail = ": ".join(parts)
+    if mark is not None:
+        detail += f" (line {mark.line + 1 + line_offset}, column {mark.column + 1})"
+    return detail
 
 
 def failure_detail(result: subprocess.CompletedProcess) -> str:
@@ -226,7 +245,7 @@ def _load_yaml_mapping(path: Path, problems: list[tuple[str, str]], *, required:
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as exc:
-        problems.append((path.name, f"not valid YAML: {one_line(exc)}"))
+        problems.append((path.name, f"not valid YAML: {yaml_error_detail(exc)}"))
         return None
     if data is None:
         return {}
@@ -405,18 +424,26 @@ def source_credential(url: object) -> str | None:
 
 def credential_failure(part: str) -> str:
     """What every caller says when a source is refused for ``part``; it never carries the address."""
-    what = CREDENTIAL_USERINFO if part == CREDENTIAL_USERINFO else f"query parameter `{part}`"
+    what = CREDENTIAL_USERINFO if part == CREDENTIAL_USERINFO else f"parameter `{part}`"
     return f"carries a credential ({what}); give an address that relies on the reader's own access"
 
 
-def quotable_source(source: object) -> str | None:
-    """``repr(source)`` for a failure line, or ``None`` when it contains ``@`` and so must not be printed.
+def not_http_url_failure(source: object, *, subject: str | None = None) -> str:
+    """The failure text for a source that is not an http(s) URL; it never quotes an address containing ``@``.
 
     An address with ``@`` may carry userinfo that no parser read (``ftp:/user:secret@host``),
-    so a line that says "not an http(s) URL" says so without the address (D-13, P-4).
+    so it is withheld rather than printed (D-13, P-4). Without ``subject`` the text is the
+    validator's detail (``'x' is not an http(s) URL``); with one it opens a sentence
+    (``source 'x' is not an http(s) URL``).
     """
     text = repr(source)
-    return None if "@" in text else text
+    withheld = "@" in text
+    if subject is None:
+        if withheld:
+            return "is not an http(s) URL (not quoted: it contains `@`)"
+        return f"{text} is not an http(s) URL"
+    shown = "(not quoted: it contains `@`)" if withheld else text
+    return f"{subject} {shown} is not an http(s) URL"
 
 
 def github_repo_from_url(url: object) -> tuple[str, str] | None:

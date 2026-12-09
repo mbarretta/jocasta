@@ -18,9 +18,11 @@ Rules, by name (the middle field of each line):
 - ``unknown-key``    every frontmatter key is one documented in schema.md
 - ``name``           equals the filename stem, is kebab-case, and is unique
 - ``owner``          present and a GitHub login, or ``~`` for a released entry
-- ``source``         an http(s) URL with no credential in it (userinfo, or a
-                     signature or token query parameter; checked even with
-                     ``--offline``) that answers (skipped with ``--offline``);
+- ``source``         an http(s) URL with no credential in it (userinfo, including
+                     a scheme-relative or unparseable address, or a credential
+                     parameter in the query or the ``#`` fragment; schema.md
+                     lists the names; checked even with ``--offline``) that
+                     answers (skipped with ``--offline``);
                      for an entry with ``auth_required: true``, a host that
                      answers at all, with any HTTP status (charter D-13)
 - ``auth-required``  ``auth_required``, when present, is a YAML boolean (``true`` or ``false``)
@@ -265,10 +267,7 @@ def _check_source(rel: str, source: object, *, offline: bool, reachability: Reac
     if credential is not None:
         return [_line(rel, "source", jc.credential_failure(credential))]
     if not jc.is_http_url(source):
-        quoted = jc.quotable_source(source)
-        if quoted is None:  # contains `@`: it may hold userinfo, so it is not printed (D-13, P-4)
-            return [_line(rel, "source", "is not an http(s) URL (not quoted: it contains `@`)")]
-        return [_line(rel, "source", f"{quoted} is not an http(s) URL")]
+        return [_line(rel, "source", jc.not_http_url_failure(source))]
     if offline:
         return []
     ok, reason = jc.check_source(source, auth_required=auth_required, reachability=reachability)
@@ -487,7 +486,7 @@ def _adopters_at(root: Path, rev: str, label: str, out: list[str]) -> dict[str, 
     except jc.GitError as exc:
         return refuse(f"could not be read at {label}: {exc}")
     except yaml.YAMLError as exc:
-        return refuse(f"is not valid YAML at {label}: {jc.one_line(exc)}")
+        return refuse(f"is not valid YAML at {label}: {jc.yaml_error_detail(exc)}")
     if data is None:
         return {}
     if not isinstance(data, dict):
