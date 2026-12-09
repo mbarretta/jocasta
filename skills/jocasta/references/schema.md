@@ -7,13 +7,13 @@ A registry instance is a git repository with three kinds of file:
 ```
 jocasta.yaml          registry-level config: schema version, team, machinery ref
 adoption.yaml         who uses what: tool name -> list of GitHub logins
-entries/<name>.md     one file per tool: YAML frontmatter plus a prose body
+entries/<name>.md     one file per asset: YAML frontmatter plus a prose body
 entries/README.md     reserved; not an entry, ignored by the validator
 ```
 
 ## Entry files: `entries/<name>.md`
 
-One Markdown file per tool. The frontmatter is the mechanical part the validator checks; the body is prose the skill reads when it searches.
+One Markdown file per asset. The frontmatter is the mechanical part the validator checks; the body is prose the skill reads when it searches.
 
 ```markdown
 ---
@@ -38,12 +38,12 @@ touched without reading the whole diff. It is not a diff viewer.
 |---|---|---|---|---|
 | `name` | yes | string | Equals the filename stem; kebab-case (`[a-z0-9]` words joined by single hyphens); unique across `entries/`. | It is the identity every other file refers to: `adoption.yaml` keys, PR titles, the `show <name>` mode, and the filename itself. Uniqueness is what makes "name unused" checkable (R-6). |
 | `owner` | yes | GitHub login, or `~` | A single login (GitHub's rules: alphanumerics and single hyphens, no leading or trailing hyphen, at most 39 characters). `~` (YAML null) means the entry has been released. | One accountable name is what makes deprecation, transfer, and staleness answerable (R-4, D-5), and it is what the direct-commit authorization check compares against. |
-| `source` | yes | http(s) URL | Must be reachable: github.com URLs are checked with `gh api repos/{owner}/{repo}` (so private repos the caller can see count); other URLs get an HTTP HEAD, falling back to GET. Skipped under `--offline`. | The archive describes tools it never owns (P-6); the source is the only pointer to the real thing, and a dead source is exactly what the stale-source route exists to catch (R-5, R-6). |
+| `source` | yes | http(s) URL | Must be reachable: github.com URLs are checked with `gh api repos/{owner}/{repo}` (so private repos the caller can see count); other URLs get an HTTP HEAD, falling back to GET. Skipped under `--offline`. | The archive describes assets it never owns (P-6); the source is the only pointer to the real thing, and a dead source is exactly what the stale-source route exists to catch (R-5, R-6). |
 | `kind` | yes | enum, by what the reader does: run locally `cli`, `script`, `skill`; open `demo`, `app`; read or watch `doc`, `deck`, `video` | One of the eight values. | It tells a reader, before they open the source, whether they will run, open, read, or watch the asset, and search shows it beside each candidate (R-1). It labels what the reader will get; it does not decide admission (D-11). |
 | `install` | no | string | When present, a non-empty one-line command. Normally present only for the kinds a person runs (`cli`, `script`, `skill`); no rule enforces that. | Optional on purpose: a found asset is installed by hand in v1 (D-6), so this is a convenience for the reader, not a contract. |
 | `registered` | yes | ISO date `YYYY-MM-DD` | A calendar date, not a timestamp. | Lets a reader tell a recent entry from an old one at a glance and gives the stale sweep and any later report a fixed anchor without reading git history. |
 | `status` | yes | enum: `active`, `deprecated` | One of the two values. | Deprecated entries stay in the archive and stay searchable (R-5); this flag is how they are clearly marked instead of deleted. |
-| `deprecated` | iff `status: deprecated` | mapping | Present when and only when `status` is `deprecated`. Keys: `route` (required, enum: `owner`, `consensus`, `stale-source`), `date` (required, ISO date), `note` (optional, non-empty string). | Records which of the three routes retired the tool and when (R-5), so the archive can say why something is deprecated rather than only that it is. |
+| `deprecated` | iff `status: deprecated` | mapping | Present when and only when `status` is `deprecated`. Keys: `route` (required, enum: `owner`, `consensus`, `stale-source`), `date` (required, ISO date), `note` (optional, non-empty string). | Records which of the three routes retired the asset and when (R-5), so the archive can say why something is deprecated rather than only that it is. |
 
 Anything else in the frontmatter fails validation with `unknown-key`.
 
@@ -51,7 +51,7 @@ Admission is decided by the `source` rule, not by `kind`: an entry must point at
 
 ### Body
 
-The body is everything after the closing `---`. At least one non-empty paragraph is required. Write it in the words someone with the need would use: first what the tool does, then when you would reach for it and what it is not. Search reads the body, not just the name (R-1), so an empty body is an entry nobody will find.
+The body is everything after the closing `---`. At least one non-empty paragraph is required. Write it in the words someone with the need would use: first what the asset does, then when you would reach for it and what it is not. Search reads the body, not just the name (R-1), so an empty body is an entry nobody will find.
 
 ### Ownership states
 
@@ -82,11 +82,11 @@ example-cli: [alice, bob]
 legacy-script: [carol]
 ```
 
-A mapping from tool name to a list of GitHub logins who use the tool. An empty file or `{}` means nobody has recorded adoption yet.
+A mapping from tool name to a list of GitHub logins who use the asset. An empty file or `{}` means nobody has recorded adoption yet.
 
 | Rule | Why |
 |---|---|
-| Every key names an existing entry in `entries/`. | Adoption of a tool that does not appear in the archive is noise search would rank on (R-7). |
+| Every key names an existing entry in `entries/`. | Adoption of an asset that does not appear in the archive is noise search would rank on (R-7). |
 | Every value is a list of non-empty strings, each login listed once (compared case-insensitively). | Search counts adopters; a scalar, an empty login, or a repeated one would make the count wrong. |
 
 Push authorization (`--changed-only`, below) restricts a direct commit to adding or removing the actor's own login.

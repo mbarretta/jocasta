@@ -5,10 +5,11 @@
 # thing: the `validate.yml` workflow of this repository, running on the
 # default branch. That workflow can exchange its GitHub Actions identity for a
 # GitHub App token that lives for minutes and can read this repository and
-# nothing else. No other workflow, and no other step that merely runs inside
-# validate, gets anything from this policy beyond what `job_workflow_ref`
-# admits. The validator never writes, so it gets no write permission; the
-# stale sweep, which opens pull requests, asks for jocasta.sts.yaml beside
+# nothing else. Any step in the validate workflow can request this read-only
+# token, because `job_workflow_ref` admits the whole workflow; no step in it
+# can request the sweep's write token, because jocasta.sts.yaml admits only
+# stale-sweep.yml. The validator never writes, so it gets no write permission;
+# the stale sweep, which opens pull requests, asks for jocasta.sts.yaml beside
 # this file instead.
 #
 # `init` fills in the placeholders from `gh api repos/<owner>/<name>`:
