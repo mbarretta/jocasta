@@ -4,7 +4,7 @@
   "kind": "feature",
   "mode": "dev",
   "created": "2026-12-09",
-  "status": "in_progress",
+  "status": "complete",
   "context": "Charter D-13 (v2.2, approved 2026-12-08) settles the sign-in half of T-4. Today, every validate run in CI checks every entry with a token that sees only the registry repo, so an entry for a private GitHub repo elsewhere returns 404 and turns every run red, and the weekly sweep proposes deprecating it; a 401 or 403 from any other host is treated as dead (jocasta_common.py is_reachable). Interviewed one question at a time, the user chose: (a) an entry whose source needs a sign-in carries `auth_required: true`, an optional boolean that means false when absent (snake_case, matching jocasta.yaml's keys); (b) for a flagged source the reachability gate passes on any HTTP answer, 401, 403 and 404 included, and fails only when nothing answers, and the stale sweep proposes deprecation for it only when the host stops answering; (c) register sets the flag from `gh api repos/o/r --jq .private` for a github.com repo and asks elsewhere only after an access refusal, and the validator's failure line names the flag as the fix; (d) search and show mark such an entry 'needs sign-in'; (e) it ships in place under schema version 1 and the v1 tag moves after merge with separate approval; (f) the validator also refuses any source carrying a credential (userinfo, or a signature or token query parameter), making sec2's register.md prose a mechanical gate (P-4). Non-HTTP URIs stay out of scope (charter T-5). The interim 'cannot be recorded yet (D-13)' text that improve-d11-asset-kinds left in register.md, SKILL.md and README.md is replaced. The prose 'tool' wording left in ownership.md and adoption.md is swept here, as the user approved at the end of the previous plan.",
   "charter": {
     "path": "CHARTER.md",
@@ -41,10 +41,173 @@
     "security_auditor": null,
     "quality_reviewer": "sonnet"
   },
-  "deferrals": [],
+  "deferrals": [
+    {
+      "id": "d1",
+      "task_id": "2",
+      "source": "security-finding",
+      "finding_id": "sec1",
+      "severity": "info",
+      "reason_code": "contract",
+      "location": "scripts/jocasta_common.py:328-337",
+      "note": "Credential gate does not inspect URL fragments or ;-separated query parameters; widening it needs a D-13 amendment first (managed run: carried for interactive review).",
+      "status": "carried",
+      "deferred_at": "2026-12-09T11:12:23-05:00",
+      "resolved_at": null,
+      "resolution_task_id": "",
+      "resolved_by_plan": "",
+      "reason": ""
+    },
+    {
+      "id": "d2",
+      "task_id": "2",
+      "source": "security-finding",
+      "finding_id": "sec2",
+      "severity": "info",
+      "reason_code": "",
+      "location": "scripts/jocasta_common.py:291-311",
+      "note": "Add private_token and access_key to CREDENTIAL_PARAMS, schema.md's source row, and tests/test_common.py's per-parameter cases (managed run: carried for interactive review).",
+      "status": "carried",
+      "deferred_at": "2026-12-09T11:12:23-05:00",
+      "resolved_at": null,
+      "resolution_task_id": "",
+      "resolved_by_plan": "",
+      "reason": ""
+    },
+    {
+      "id": "d3",
+      "task_id": "2",
+      "source": "quality-finding",
+      "finding_id": "q1",
+      "severity": "low",
+      "reason_code": "",
+      "location": "skills/jocasta/references/register.md:37",
+      "note": "register.md's credential-parameter list is a hand-written subset of CREDENTIAL_PARAMS beside a sentence saying the validator enforces the same rule; point it at schema.md's source row instead (managed run: carried for interactive review).",
+      "status": "carried",
+      "deferred_at": "2026-12-09T11:13:56-05:00",
+      "resolved_at": null,
+      "resolution_task_id": "",
+      "resolved_by_plan": "",
+      "reason": ""
+    },
+    {
+      "id": "d4",
+      "task_id": "1",
+      "source": "quality-finding",
+      "finding_id": "q2",
+      "severity": "low",
+      "reason_code": "",
+      "location": "scripts/validate.py:217",
+      "note": "fm.get('auth_required') is True is encoded in validate.py and stale_sweep.py; add jc.entry_auth_required(fm) next to entry_owner and call it at both sites (managed run: carried for interactive review).",
+      "status": "carried",
+      "deferred_at": "2026-12-09T11:13:56-05:00",
+      "resolved_at": null,
+      "resolution_task_id": "",
+      "resolved_by_plan": "",
+      "reason": ""
+    },
+    {
+      "id": "d5",
+      "task_id": "3",
+      "source": "quality-finding",
+      "finding_id": "q3",
+      "severity": "info",
+      "reason_code": "",
+      "location": "tests/test_register_reference.py:259",
+      "note": "Tie the register.md hint cue test (and test_validate HINT) to jc.ACCESS_REFUSAL_HINT instead of a hardcoded literal (managed run: carried for interactive review).",
+      "status": "carried",
+      "deferred_at": "2026-12-09T11:13:57-05:00",
+      "resolved_at": null,
+      "resolution_task_id": "",
+      "resolved_by_plan": "",
+      "reason": ""
+    }
+  ],
   "gap_notes": [],
-  "security_findings": [],
-  "quality_findings": [],
+  "security_findings": [
+    {
+      "status": "deferred",
+      "justification": "",
+      "remediation_task_id": "",
+      "remediated_at": null,
+      "discovered_at": "2026-12-09T11:12:10-05:00",
+      "id": "sec1",
+      "severity": "info",
+      "category": "secrets",
+      "location": "scripts/jocasta_common.py:328-337",
+      "confidence": "high",
+      "wave": 2,
+      "evidence": "if \"@\" in parts.netloc: return CREDENTIAL_USERINFO; for name, _value in urllib.parse.parse_qsl(parts.query, keep_blank_values=True):",
+      "description": "The credential gate inspects only userinfo and &-separated query parameters. A credential in the fragment (#access_token=..., or a share link whose fragment is the key) or after a ; in the query (?a=1;token=...) passes validation and lands in git history. Scoped out on purpose by D-13 and task 2 ac1 (code-review rejection logged), but narrower than register.md prose about anyone-with-the-link URLs.",
+      "remediation": "Amend D-13 via /charter first if wanted; then run the CREDENTIAL_PARAMS lookup over parse_qsl(parts.fragment) and over the query split on ; as well as &; add tests for #access_token=X and ?a=1;token=X; update schema.md source row."
+    },
+    {
+      "status": "deferred",
+      "justification": "",
+      "remediation_task_id": "",
+      "remediated_at": null,
+      "discovered_at": "2026-12-09T11:12:11-05:00",
+      "id": "sec2",
+      "severity": "info",
+      "category": "secrets",
+      "location": "scripts/jocasta_common.py:291-311",
+      "confidence": "medium",
+      "wave": 2,
+      "evidence": "CREDENTIAL_PARAMS = (\"X-Amz-Signature\", \"X-Amz-Credential\", ...",
+      "description": "The parameter list meets ac1 but misses common standing-credential names, notably GitLab private_token and access_key; a hand-edited entry or PR carrying one passes the validator.",
+      "remediation": "Add private_token and access_key to CREDENTIAL_PARAMS and to schema.md source row (a test pins the two), and to the per-parameter cases in tests/test_common.py."
+    }
+  ],
+  "quality_findings": [
+    {
+      "status": "deferred",
+      "justification": "",
+      "remediation_task_id": "",
+      "remediated_at": null,
+      "discovered_at": "2026-12-09T11:13:55-05:00",
+      "id": "q1",
+      "severity": "low",
+      "category": "inconsistency",
+      "location": "skills/jocasta/references/register.md:37,41",
+      "confidence": "medium",
+      "wave": 3,
+      "evidence": "register.md:37 lists X-Amz-Signature, X-Amz-Credential, X-Goog-Signature, Azure sig or sv/se, token, access_token, key, api_key; register.md:41 says the validator enforces the same rule; CREDENTIAL_PARAMS has 19 names and no sv/se",
+      "description": "register.md keeps a hand-written credential-parameter subset beside a sentence saying the validator enforces the same rule; schema.md is pinned to CREDENTIAL_PARAMS by a test, register.md is not, so the two will drift.",
+      "remediation": "In register.md:37 keep the userinfo/grants-access description and the judgement cases (Azure sv/se, anyone-with-the-link), replace the enumerated names with a pointer to schema.md source row; reword :41 to say the validator mechanically enforces userinfo and that list."
+    },
+    {
+      "status": "deferred",
+      "justification": "",
+      "remediation_task_id": "",
+      "remediated_at": null,
+      "discovered_at": "2026-12-09T11:13:55-05:00",
+      "id": "q2",
+      "severity": "low",
+      "category": "abstraction",
+      "location": "scripts/validate.py:217, scripts/stale_sweep.py:226",
+      "confidence": "high",
+      "wave": 1,
+      "evidence": "auth_required=fm.get(\"auth_required\") is True (validate.py); probe_source(source, fm.get(\"auth_required\") is True) (stale_sweep.py)",
+      "description": "The rule deciding whether a source may fail with a 404 is encoded twice; jocasta_common already hosts entry_owner(fm) for shared frontmatter reads.",
+      "remediation": "Add entry_auth_required(fm) -> bool next to jc.entry_owner and call it at both sites."
+    },
+    {
+      "status": "deferred",
+      "justification": "",
+      "remediation_task_id": "",
+      "remediated_at": null,
+      "discovered_at": "2026-12-09T11:13:55-05:00",
+      "id": "q3",
+      "severity": "info",
+      "category": "test-gap",
+      "location": "tests/test_register_reference.py:259, tests/test_validate.py:137",
+      "confidence": "medium",
+      "wave": 3,
+      "evidence": "both tests hardcode \"set `auth_required: true` if the source needs a sign-in\"",
+      "description": "The hint is the cue register.md uses to recognize an access refusal; two tests hardcode the literal instead of tying it to jc.ACCESS_REFUSAL_HINT, so a reworded constant would silently break the register cue.",
+      "remediation": "Assert jc.ACCESS_REFUSAL_HINT in para in test_register_reference.py (and optionally use it for HINT in test_validate.py)."
+    }
+  ],
   "log": [
     {
       "timestamp": "2026-12-09T09:31:28-05:00",
@@ -129,6 +292,18 @@
     {
       "timestamp": "2026-12-09T11:07:16-05:00",
       "note": "Ran post-merge build: 2 commands; all succeeded (wave 3)."
+    },
+    {
+      "timestamp": "2026-12-09T11:07:40-05:00",
+      "note": "Phase 7.5: security audit dispatched over 0228afb..1a6294d (22 files, +959/-52 outside .claude)."
+    },
+    {
+      "timestamp": "2026-12-09T11:12:24-05:00",
+      "note": "Security audit: 2 info findings (credential-gate coverage), both carried. Auditor also noted, as non-findings: a malformed one-slash URL's userinfo escapes detection and is echoed by the older non-http(s) line; is_http_url raises on an invalid IPv6 bracket; register drafts from a private README without checking whether the registry is public (R-9)."
+    },
+    {
+      "timestamp": "2026-12-09T11:14:05-05:00",
+      "note": "Phase 7.65: no open deferrals (d1-d5 are all carried from the 7.5/7.6 gates); skipped."
     }
   ],
   "tasks": [
@@ -958,7 +1133,7 @@
     "paused_at": null,
     "pause_reason": "",
     "resumes": [],
-    "completed_at": null,
+    "completed_at": "2026-12-09T11:14:06-05:00",
     "auto_decisions": [
       {
         "id": "ad1",
@@ -1001,7 +1176,88 @@
         "phase": "7.4",
         "decision": "merged wave 3: task 3 → main; pushed",
         "reason": "pre-authorized at the go gate; directly dispatched evaluator returned PASS; post-merge build green"
+      },
+      {
+        "id": "ad7",
+        "timestamp": "2026-12-09T11:12:23-05:00",
+        "phase": "7.5",
+        "decision": "security: 2 findings (sec1 info/high, sec2 info/medium); 0 remediated, 2 carried to the deferral ledger",
+        "reason": "managed threshold is severity >= medium and confidence >= medium; both are info"
+      },
+      {
+        "id": "ad8",
+        "timestamp": "2026-12-09T11:13:57-05:00",
+        "phase": "7.6",
+        "decision": "quality: 3 findings (q1 low/medium, q2 low/high, q3 info/medium); 0 remediated, 3 carried to the deferral ledger",
+        "reason": "managed threshold is severity >= high and confidence high; none qualify"
+      },
+      {
+        "id": "ad9",
+        "timestamp": "2026-12-09T11:14:06-05:00",
+        "phase": "7.7",
+        "decision": "charter reconciliation skipped; pending as /charter reconcile feat-auth-required-sources",
+        "reason": "managed run: the reconcile diff needs user approval; plan kind is feature so the 7.7 conditions held"
       }
     ]
+  },
+  "security_audit_state": {
+    "range": "0228afbfd1176bde9965748fec0a9bb8e4a7d1df..1a6294d74b1239035e51ba3956f1ae303333b990",
+    "started_at": "2026-12-09T11:07:40-05:00",
+    "completed_at": "2026-12-09T11:12:23-05:00",
+    "findings": 2
+  },
+  "gate_dispatches": [
+    {
+      "agent_id": "a9bf13c5a92545105",
+      "parent_agent_id": null,
+      "agent_type": "mab-harness:harness-security-auditor",
+      "role": "security_auditor",
+      "spawn_depth": 1,
+      "attempt": null,
+      "model_requested": "inherit",
+      "model_resolved": "claude-opus-5-5",
+      "effort": "xhigh",
+      "turns": 20,
+      "input_tokens": 42,
+      "output_tokens": 21310,
+      "cache_read_tokens": 1562917,
+      "cache_creation_tokens": 110566,
+      "tool_uses": 21,
+      "started_at": "2026-12-09T16:07:52.891Z",
+      "ended_at": "2026-12-09T16:11:46.186Z",
+      "duration_ms": 233295,
+      "source": "transcript",
+      "recorded_at": "2026-12-09T11:12:23-05:00",
+      "gate": "security"
+    },
+    {
+      "agent_id": "a31141493722e7df6",
+      "parent_agent_id": null,
+      "agent_type": "mab-harness:harness-quality-reviewer",
+      "role": "quality_reviewer",
+      "spawn_depth": 1,
+      "attempt": null,
+      "model_requested": "sonnet",
+      "model_resolved": "claude-sonnet-5-5",
+      "effort": "high",
+      "turns": 9,
+      "input_tokens": 18,
+      "output_tokens": 6482,
+      "cache_read_tokens": 379040,
+      "cache_creation_tokens": 63477,
+      "tool_uses": 11,
+      "started_at": "2026-12-09T16:12:38.620Z",
+      "ended_at": "2026-12-09T16:13:27.587Z",
+      "duration_ms": 48967,
+      "source": "transcript",
+      "recorded_at": "2026-12-09T11:13:57-05:00",
+      "gate": "quality"
+    }
+  ],
+  "quality_review_state": {
+    "range": "0228afbfd1176bde9965748fec0a9bb8e4a7d1df..1a6294d74b1239035e51ba3956f1ae303333b990",
+    "started_at": "2026-12-09T11:12:29-05:00",
+    "completed_at": "2026-12-09T11:13:57-05:00",
+    "findings": 3
   }
 }

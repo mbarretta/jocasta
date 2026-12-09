@@ -3,7 +3,7 @@
     {
       "slug": "feat-auth-required-sources",
       "title": "Admit sources behind a sign-in with an optional auth_required flag, and refuse credential-bearing sources (charter D-13)",
-      "status": "in_progress",
+      "status": "complete",
       "mode": "dev",
       "parallelism": "auto",
       "autonomy": "managed",
@@ -13,8 +13,8 @@
       "current_wave": null,
       "wave_tasks_in_flight": [],
       "paused_reason": "",
-      "deferred_open": 0,
-      "updated": "2026-12-09T11:07:17-05:00",
+      "deferred_open": 5,
+      "updated": "2026-12-09T11:14:06-05:00",
       "path": "/Users/michael.barretta/workspace/github/mbarretta/jocasta/.claude/plans/feat-auth-required-sources.json"
     },
     {
