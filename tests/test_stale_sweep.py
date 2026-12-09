@@ -45,11 +45,14 @@ GIT_ENV = {
 BODY = "Does one small thing well. Use it when you need that thing done.\n"
 
 
-def entry_text(name: str, owner: str | None = "alice", *, status: str = "active", source: str | None = None) -> str:
+def entry_text(
+    name: str, owner: str | None = "alice", *, status: str = "active", source: str | None = None, auth_required: bool | None = None
+) -> str:
     lines = [
         f"name: {name}",
         "owner: ~" if owner is None else f"owner: {owner}",
         f"source: {source or f'https://github.com/example-org/{name}'}",
+        *([] if auth_required is None else [f"auth_required: {'true' if auth_required else 'false'}"]),
         "kind: cli",
         "registered: 2026-09-01",
         f"status: {status}",
@@ -294,6 +297,116 @@ def test_unreachable_twice_opens_exactly_one_pr(instance, use_gh, capsys):
     out = capsys.readouterr().out
     assert f"dead-tool: stale (unreachable twice: {DOWN[1]}); opened https://github.com/{REPO}/pull/1" in out
     assert "live-tool: reachable" in out
+
+
+# --- auth_required (charter D-13) ---------------------------------------------
+
+# What the real is_reachable reports for each outcome, so the sweep's reading of
+# a reason is exercised on the strings it will actually see.
+GH_REFUSED = (False, "gh api repos/example-org/private-tool failed: gh: Not Found (HTTP 404)")
+GH_SERVER_ERROR = (False, "gh api repos/example-org/private-tool failed: gh: Server Error (HTTP 502)")
+GH_SILENT = (False, "gh api repos/example-org/private-tool failed: error connecting to api.github.com")
+GH_TIMEOUT = (False, "gh api repos/example-org/private-tool timed out after 10s")
+HTTP_URL = "https://docs.example.com/guide"
+
+
+def test_flagged_access_refusal_is_reachable_and_never_proposed(instance, use_gh, capsys):
+    instance.write_entry("private-tool", entry_text("private-tool", auth_required=True))
+    instance.commit_and_push()
+    gh = use_gh(FakeGh())
+    probe = FakeReachability({source("private-tool"): [GH_REFUSED]})
+
+    rc, sleeps = sweep(instance, probe)
+
+    assert rc == 0
+    assert probe.calls == [source("private-tool")], "an answer on the first attempt needs no second"
+    assert sleeps == []
+    assert gh.writes == []
+    assert instance.remote_branches() == ["main"]
+    out = capsys.readouterr().out
+    assert "private-tool: reachable (HTTP 404; the source needs a sign-in)" in out
+    assert "0 stale" in out
+
+
+@pytest.mark.parametrize("answer", [GH_REFUSED, GH_SERVER_ERROR], ids=["refused", "server-error"])
+def test_flagged_entry_with_any_answer_is_not_stale_even_on_both_attempts(instance, use_gh, answer):
+    instance.write_entry("private-tool", entry_text("private-tool", auth_required=True))
+    instance.commit_and_push()
+    gh = use_gh(FakeGh())
+    rc, _ = sweep(instance, FakeReachability({source("private-tool"): [answer]}))
+    assert rc == 0 and gh.writes == []
+
+
+@pytest.mark.parametrize("silent", [GH_SILENT, GH_TIMEOUT, (False, "gh not found")], ids=["no-status", "timeout", "absent"])
+def test_flagged_no_answer_twice_is_proposed(instance, use_gh, silent):
+    instance.write_entry("private-tool", entry_text("private-tool", auth_required=True))
+    instance.commit_and_push()
+    gh = use_gh(FakeGh())
+    probe = FakeReachability({source("private-tool"): [silent]})
+
+    rc, sleeps = sweep(instance, probe)
+
+    assert rc == 0
+    assert probe.calls.count(source("private-tool")) == 2 and sleeps == [ss.RETRY_PAUSE]
+    assert [pr["head"] for pr in gh.created] == ["jocasta/stale-private-tool"]
+    assert silent[1] in gh.created[0]["body"]
+
+
+def test_flagged_refusal_then_silence_is_stale_only_on_the_silent_attempts(instance, use_gh):
+    """A refusal on the first attempt is an answer: the sweep stops there."""
+    instance.write_entry("private-tool", entry_text("private-tool", auth_required=True))
+    instance.commit_and_push()
+    gh = use_gh(FakeGh())
+    rc, _ = sweep(instance, FakeReachability({source("private-tool"): [GH_REFUSED, GH_SILENT]}))
+    assert rc == 0 and gh.writes == []
+
+
+def test_flagged_silence_then_refusal_is_reachable_on_the_second_attempt(instance, use_gh, capsys):
+    instance.write_entry("private-tool", entry_text("private-tool", auth_required=True))
+    instance.commit_and_push()
+    gh = use_gh(FakeGh())
+    rc, _ = sweep(instance, FakeReachability({source("private-tool"): [GH_SILENT, GH_REFUSED]}))
+    assert rc == 0 and gh.writes == []
+    assert "reachable on the second attempt (HTTP 404; the source needs a sign-in (first attempt:" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("flag", [None, False], ids=["absent", "false"])
+def test_unflagged_access_refusal_is_proposed_as_on_main(instance, use_gh, flag):
+    instance.write_entry("private-tool", entry_text("private-tool", auth_required=flag))
+    instance.commit_and_push()
+    gh = use_gh(FakeGh())
+    probe = FakeReachability({source("private-tool"): [GH_REFUSED]})
+
+    rc, sleeps = sweep(instance, probe)
+
+    assert rc == 0
+    assert probe.calls.count(source("private-tool")) == 2 and sleeps == [ss.RETRY_PAUSE]
+    assert [pr["head"] for pr in gh.created] == ["jocasta/stale-private-tool"]
+    assert GH_REFUSED[1] in gh.created[0]["body"]
+    assert "sign-in" not in gh.created[0]["body"], "the validator's hint does not belong in a deprecation proposal"
+
+
+def test_flagged_http_refusal_on_a_non_github_host_is_reachable(instance, use_gh):
+    instance.write_entry("guide", entry_text("guide", source=HTTP_URL, auth_required=True))
+    instance.commit_and_push()
+    gh = use_gh(FakeGh())
+    rc, _ = sweep(instance, FakeReachability({HTTP_URL: [(False, "HTTP 403")]}))
+    assert rc == 0 and gh.writes == []
+
+
+def test_flagged_dry_run_reports_no_proposal_for_a_refusal(instance, use_gh, capsys):
+    instance.write_entry("private-tool", entry_text("private-tool", auth_required=True))
+    instance.write_entry("gone-tool", entry_text("gone-tool", auth_required=True))
+    instance.commit_and_push()
+    use_gh(FakeGh())
+    probe = FakeReachability({source("private-tool"): [GH_REFUSED], source("gone-tool"): [GH_SILENT]})
+
+    rc, _ = sweep(instance, probe, dry_run=True)
+
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert "private-tool: reachable" in out
+    assert "gone-tool: stale" in out and "dry run" in out
 
 
 def test_unreachable_once_then_reachable_is_not_flagged(instance, use_gh, capsys):

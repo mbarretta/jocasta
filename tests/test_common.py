@@ -1,6 +1,7 @@
 """Tests for scripts/jocasta_common.py: entry parsing, registry loading, reachability."""
 
 import datetime as dt
+import ssl
 import subprocess
 import urllib.error
 from pathlib import Path
@@ -311,6 +312,148 @@ def test_is_reachable_rejects_non_http_urls(url):
     assert "http" in reason.lower()
 
 
+# --- check_source: a flagged source passes on any answer from the host ----------
+
+GH_URL = "https://github.com/example-org/tool"
+WEB_URL = "https://example.com/x"
+
+
+def _fake_http(monkeypatch, *, status=None, error=None):
+    """Fake the HTTP layer: ``status`` answers every request with that code, ``error`` raises it."""
+
+    def fake_urlopen(req, timeout):
+        if error is not None:
+            raise error
+        if status >= 400:
+            raise urllib.error.HTTPError(req.full_url, status, "x", {}, None)
+        return _FakeResponse(status)
+
+    monkeypatch.setattr(jc, "urlopen", fake_urlopen)
+
+
+@pytest.mark.parametrize("status", [401, 403, 404, 410, 500, 502, 503])
+def test_flagged_http_source_passes_on_any_answer(monkeypatch, status):
+    _fake_http(monkeypatch, status=status)
+    ok, reason = jc.check_source(WEB_URL, auth_required=True)
+    assert ok is True
+    assert str(status) in reason
+    assert (jc.SIGN_IN_NOTE in reason) == (status in (401, 403))
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        urllib.error.URLError("nodename nor servname provided"),  # DNS failure
+        urllib.error.URLError(ConnectionRefusedError(61, "Connection refused")),
+        urllib.error.URLError(ssl.SSLCertVerificationError("certificate verify failed")),
+        TimeoutError(),
+        urllib.error.URLError(TimeoutError()),
+    ],
+    ids=["dns", "refused", "tls", "timeout", "timeout-wrapped"],
+)
+def test_flagged_http_source_fails_only_when_nothing_answers(monkeypatch, error):
+    _fake_http(monkeypatch, error=error)
+    ok, reason = jc.check_source(WEB_URL, auth_required=True)
+    assert ok is False
+    assert reason == jc.is_reachable(WEB_URL)[1]
+
+
+def test_flagged_http_source_still_reachable_when_head_is_refused_then_get_answers(monkeypatch):
+    _fake_http(monkeypatch, status=200)
+    assert jc.check_source(WEB_URL, auth_required=True)[0] is True
+
+
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        "gh: Not Found (HTTP 404)",
+        "gh: Bad credentials (HTTP 401)",
+        "gh: Resource not accessible by integration (HTTP 403)",
+        "gh: Server Error (HTTP 500)",
+        "gh: Bad Gateway (HTTP 502)",
+    ],
+)
+def test_flagged_github_source_passes_when_gh_reports_an_http_status(monkeypatch, stderr):
+    monkeypatch.setattr(jc, "run_gh", lambda args, timeout: _completed(1, stderr))
+    ok, reason = jc.check_source(GH_URL, auth_required=True)
+    assert ok is True
+    assert reason.startswith("HTTP ")
+
+
+def test_flagged_github_404_is_an_access_refusal_that_names_the_sign_in(monkeypatch):
+    monkeypatch.setattr(jc, "run_gh", lambda args, timeout: _completed(1, "gh: Not Found (HTTP 404)"))
+    assert jc.check_source(GH_URL, auth_required=True) == (True, "HTTP 404; the source needs a sign-in")
+
+
+def test_flagged_github_source_passes_when_gh_succeeds(monkeypatch):
+    monkeypatch.setattr(jc, "run_gh", lambda args, timeout: _completed(0))
+    ok, reason = jc.check_source(GH_URL, auth_required=True)
+    assert ok is True and "gh api" in reason
+
+
+def _gh_hangs(args, timeout):
+    raise subprocess.TimeoutExpired(cmd="gh", timeout=timeout)
+
+
+def _gh_missing(args, timeout):
+    raise FileNotFoundError("gh")
+
+
+@pytest.mark.parametrize(
+    "fake_gh",
+    [
+        _gh_hangs,
+        _gh_missing,
+        lambda args, timeout: _completed(1, "error connecting to api.github.com"),
+        lambda args, timeout: _completed(1, "gh: To use GitHub CLI in a GitHub Actions workflow, set the GH_TOKEN environment variable."),
+        lambda args, timeout: _completed(4),
+    ],
+    ids=["timeout", "absent", "dns-style", "no-token", "no-stderr"],
+)
+def test_flagged_github_source_fails_when_gh_reports_no_http_status(monkeypatch, fake_gh):
+    monkeypatch.setattr(jc, "run_gh", fake_gh)
+    ok, reason = jc.check_source(GH_URL, auth_required=True)
+    assert ok is False
+    assert reason == jc.is_reachable(GH_URL)[1]
+
+
+def test_flagged_github_url_without_a_repository_still_fails():
+    assert jc.check_source("https://github.com/example-org", auth_required=True)[0] is False
+
+
+@pytest.mark.parametrize("status", [401, 403, 404, 500])
+def test_unflagged_source_gets_exactly_the_is_reachable_answer(monkeypatch, status):
+    _fake_http(monkeypatch, status=status)
+    assert jc.check_source(WEB_URL) == jc.is_reachable(WEB_URL)
+    assert jc.check_source(WEB_URL, auth_required=False) == jc.is_reachable(WEB_URL)
+    assert jc.check_source(WEB_URL)[0] is False
+
+
+def test_check_source_uses_the_reachability_it_is_given():
+    assert jc.check_source(WEB_URL, auth_required=True, reachability=lambda url: (False, "HTTP 503")) == (True, "HTTP 503; the host answered")
+    assert jc.check_source(WEB_URL, auth_required=True, reachability=lambda url: (True, "stubbed")) == (True, "stubbed")
+
+
+@pytest.mark.parametrize(
+    "url, reason, expected",
+    [
+        (WEB_URL, "HTTP 401", True),
+        (WEB_URL, "HTTP 403", True),
+        (WEB_URL, "HTTP 404", False),
+        (WEB_URL, "HTTP 500", False),
+        (WEB_URL, "connection failed: HTTP 403", False),
+        (GH_URL, "gh api repos/example-org/tool failed: gh: Not Found (HTTP 404)", True),
+        (GH_URL, "gh api repos/example-org/tool failed: gh: Forbidden (HTTP 403)", True),
+        (GH_URL, "gh api repos/example-org/tool failed: gh: Server Error (HTTP 500)", False),
+        (GH_URL, "gh api repos/example-org/tool failed: exit status 1", False),
+        (GH_URL, "gh api repos/example-org/tool timed out after 10s", False),
+        (GH_URL, "gh not found", False),
+    ],
+)
+def test_is_access_refusal(url, reason, expected):
+    assert jc.is_access_refusal(url, reason) is expected
+
+
 # --- schema vocabulary, entry_owner, failure_detail --------------------------
 
 
@@ -318,7 +461,7 @@ def test_schema_vocabulary_is_defined_once_here():
     assert jc.KINDS == ("cli", "script", "skill", "demo", "app", "doc", "deck", "video")
     assert jc.STATUSES == ("active", "deprecated") == (jc.STATUS_ACTIVE, jc.STATUS_DEPRECATED)
     assert jc.ROUTES == ("owner", "consensus", "stale-source") == (jc.ROUTE_OWNER, jc.ROUTE_CONSENSUS, jc.ROUTE_STALE_SOURCE)
-    assert jc.KNOWN_KEYS == ("name", "owner", "source", "kind", "install", "registered", "status", "deprecated")
+    assert jc.KNOWN_KEYS == ("name", "owner", "source", "auth_required", "kind", "install", "registered", "status", "deprecated")
     assert jc.DEPRECATED_KEYS == ("route", "date", "note")
 
 

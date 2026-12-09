@@ -18,9 +18,14 @@ For every entry:
 1. ``status: deprecated`` is skipped with a notice. An entry whose frontmatter
    cannot be read, or has no usable ``source``/``status``, is skipped too; the
    validator, not the sweep, reports those.
-2. The source is checked with ``jocasta_common.is_reachable``. If it fails,
-   the check is repeated after a short pause, and the entry is stale only when
-   both attempts fail. One flaky answer is not a dead tool.
+2. The source is checked with ``jocasta_common.check_source``, which is
+   ``is_reachable`` for most entries. If it fails, the check is repeated after
+   a short pause, and the entry is stale only when both attempts fail. One
+   flaky answer is not a dead tool. An entry flagged ``auth_required: true``
+   (charter D-13) is checked only for a host that answers: any HTTP answer,
+   401, 403 and 404 included, counts as reachable, with a detail saying the
+   source needs a sign-in when it refused access, and only two attempts that
+   get no answer at all make it stale.
 3. A stale entry that already has an open PR labeled ``stale-source`` whose
    title names it (or whose head is its ``jocasta/stale-<name>`` branch) is
    skipped with the PR's URL, so a proposal that is still being decided is
@@ -188,8 +193,8 @@ def pr_body(decision: Decision, today: dt.date) -> str:
     )
 
 
-def decide(entry: jc.Entry, *, probe_source: Callable[[str], Probe], open_prs: list[dict]) -> Decision:
-    """Classify one entry. ``probe_source`` is only called for active entries."""
+def decide(entry: jc.Entry, *, probe_source: Callable[[str, bool], Probe], open_prs: list[dict]) -> Decision:
+    """Classify one entry. ``probe_source(source, auth_required)`` is only called for active entries."""
     rel = f"{jc.ENTRIES_DIR}/{entry.path.name}"
     name = entry.path.stem
     fm = entry.frontmatter
@@ -210,7 +215,7 @@ def decide(entry: jc.Entry, *, probe_source: Callable[[str], Probe], open_prs: l
     if not jc.is_http_url(source):
         return Decision(name, "skip", f"source {source!r} is not an http(s) URL; the validator reports this", rel)
 
-    result = probe_source(source)
+    result = probe_source(source, fm.get("auth_required") is True)
     common = dict(rel=rel, attempts=result.attempts, owner=jc.entry_owner(fm), source=source)
     if not result.stale:
         return Decision(name, "reachable", result.detail, **common)
@@ -332,8 +337,11 @@ def run(
         print(f"stale-sweep: cannot list open pull requests: {exc}", file=sys.stderr)
         return 1
 
-    def probe_source(source: str) -> Probe:
-        return probe(source, reachability=reachability, sleep=sleep, pause=pause)
+    def probe_source(source: str, auth_required: bool) -> Probe:
+        def check(url: str) -> tuple[bool, str]:
+            return jc.check_source(url, auth_required=auth_required, reachability=reachability)
+
+        return probe(source, reachability=check, sleep=sleep, pause=pause)
 
     checked = stale = proposed = skipped = failed = 0
     checkout: Checkout | None = None
@@ -352,6 +360,8 @@ def run(
         if decision.action == "reachable":
             if decision.attempts > 1:
                 print(f"{decision.name}: reachable on the second attempt ({decision.detail})")
+            elif jc.SIGN_IN_NOTE in decision.detail:
+                print(f"{decision.name}: reachable ({decision.detail})")
             else:
                 print(f"{decision.name}: reachable")
             continue

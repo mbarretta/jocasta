@@ -19,6 +19,11 @@ a GitHub Actions job. The public building blocks:
 - ``is_reachable(url)``: decide whether a tool's ``source`` URL answers,
   using ``gh api`` for github.com (works for private repos the caller can
   see) and an HTTP request for anything else.
+- ``check_source(url, auth_required=...)``: the one source check the validator
+  and the stale sweep share. Unflagged, it is ``is_reachable``; for an entry
+  flagged ``auth_required`` (charter D-13) it passes on any HTTP answer from
+  the host and fails only when nothing answers. ``answered_status`` and
+  ``is_access_refusal`` read a failed reachability reason for that.
 - ``run_git(root, args)`` / ``git_output(root, args)``: run ``git`` inside a
   registry checkout, for the diff-scoped checks that compare two commits.
 - ``gh(args)`` / ``gh_ok(args)``: run the GitHub CLI, turning a missing or hung
@@ -55,7 +60,7 @@ ENTRIES_README = "README.md"
 
 # --- schema vocabulary (schema.md is the prose; this is the one code copy) ----
 
-KNOWN_KEYS = ("name", "owner", "source", "kind", "install", "registered", "status", "deprecated")
+KNOWN_KEYS = ("name", "owner", "source", "auth_required", "kind", "install", "registered", "status", "deprecated")
 # What the reader will get, grouped by what they do with it: run locally (cli,
 # script, skill), open (demo, app), read or watch (doc, deck, video). A label,
 # not an admission gate (charter D-11); admission is the ``source`` rule.
@@ -407,6 +412,72 @@ def is_reachable(url: object, timeout: float = 10.0) -> tuple[bool, str]:
             return False, "github.com URL does not name a repository (expected github.com/<owner>/<repo>)"
         return _github_reachable(*repo, timeout=timeout)
     return _http_reachable(url, timeout=timeout)
+
+
+# What a reachability failure line says when it was an access refusal and the
+# source may simply need a sign-in (charter D-13): the one hint, shared.
+ACCESS_REFUSAL_HINT = "set `auth_required: true` if the source needs a sign-in"
+# The detail a flagged entry's check gives when the host refused access: the
+# host answered, so the source counts as reachable.
+SIGN_IN_NOTE = "the source needs a sign-in"
+_ACCESS_REFUSAL_STATUSES = (401, 403)
+_HTTP_ONLY_RE = re.compile(r"HTTP (\d{3})")
+_HTTP_STATUS_RE = re.compile(r"\bHTTP (\d{3})\b")
+_GH_FAILED = " failed: "
+
+
+def answered_status(url: object, reason: object) -> int | None:
+    """The HTTP status the host answered with, read from a failed ``is_reachable`` reason.
+
+    ``None`` means nothing answered: a DNS failure, a refused connection, a TLS
+    error, a timeout, ``gh`` missing or hung, or ``gh`` failing without an HTTP
+    status. For a github.com URL the status is the one ``gh api`` reported in
+    its error (``gh: Not Found (HTTP 404)``); for any other URL it is the
+    ``HTTP <code>`` reason ``is_reachable`` gives for a refused request.
+    """
+    if not isinstance(url, str) or not isinstance(reason, str):
+        return None
+    if urllib.parse.urlsplit(url).hostname in _GITHUB_HOSTS:
+        head, sep, detail = reason.partition(_GH_FAILED)
+        match = _HTTP_STATUS_RE.search(detail) if sep and head.startswith("gh api ") else None
+    else:
+        match = _HTTP_ONLY_RE.fullmatch(reason)
+    return int(match.group(1)) if match else None
+
+
+def is_access_refusal(url: object, reason: object) -> bool:
+    """Whether a failed check was the host refusing access, so a sign-in may be the cause.
+
+    An HTTP 401 or 403 from the host, or an HTTP 404 from ``gh api`` for a
+    github.com source (GitHub answers 404, not 403, for a private repository
+    the caller cannot see).
+    """
+    status = answered_status(url, reason)
+    if status is None:
+        return False
+    if status in _ACCESS_REFUSAL_STATUSES:
+        return True
+    return status == 404 and urllib.parse.urlsplit(str(url)).hostname in _GITHUB_HOSTS
+
+
+def check_source(url: object, *, auth_required: bool = False, reachability=None) -> tuple[bool, str]:
+    """``(ok, reason)`` for an entry's source; the one check the validator and the sweep share.
+
+    Without ``auth_required`` this is exactly ``reachability`` (``is_reachable``
+    by default). With it (charter D-13) any HTTP answer from the host passes,
+    401, 403, 404 and 5xx included, and only silence fails: the reason is then
+    the unchanged ``reachability`` reason. ``reachability`` is resolved at call
+    time so a test that patches ``is_reachable`` is honored.
+    """
+    check = reachability if reachability is not None else is_reachable
+    ok, reason = check(url)
+    if ok or not auth_required:
+        return ok, reason
+    status = answered_status(url, reason)
+    if status is None:
+        return False, reason
+    note = SIGN_IN_NOTE if is_access_refusal(url, reason) else "the host answered"
+    return True, f"HTTP {status}; {note}"
 
 
 def _github_reachable(owner: str, repo: str, *, timeout: float) -> tuple[bool, str]:
