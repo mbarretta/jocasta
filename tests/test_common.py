@@ -501,6 +501,45 @@ def test_source_credential_names_the_part_for_the_reported_gaps(url, expected):
     assert jc.source_credential(url) == expected
 
 
+@pytest.mark.parametrize("url, expected", [
+    ("https://app.example/#/share?token=S", "token"),
+    ("https://app.example/#!/x?access_token=S", "access_token"),
+    ("https://app.example/#/a?page=2&api-key=S", "api-key"),
+    ("https://app.example/#/a?page=2?sig=S", "sig"),
+    ("https://[::1/x#/share?token=S", "token"),
+    ("https://app.example/?token=S#/docs?page=2", "token"),
+])
+def test_source_credential_reads_a_hash_routed_query_in_the_fragment(url, expected):
+    assert jc.source_credential(url) == expected
+
+
+@pytest.mark.parametrize("url", [
+    "https://app.example/#/docs?page=2",
+    "https://app.example/#section?token=",
+    "https://app.example/#/share?token",
+    "https://app.example/#token",
+    "https://app.example/#L10-L20",
+    "https://app.example/#json=abc,KEY",
+    "https://app.example/#/share?tokens=S&monkey=1",
+    "https://app.example/docs?a=1?token=S-not-a-pair-separator-in-a-query",
+])
+def test_source_credential_leaves_hash_routed_non_credentials_alone(url):
+    assert jc.source_credential(url) is None
+
+
+def test_a_question_mark_does_not_separate_pairs_in_the_query():
+    assert jc.source_credential("https://example.com/x?a=1?token=S") is None
+
+
+def test_quotable_source_withholds_anything_with_an_at_sign():
+    assert jc.quotable_source("htps://github.com/x") == "'htps://github.com/x'"
+    assert jc.quotable_source("https://[::1/x") == "'https://[::1/x'"
+    assert jc.quotable_source("ftp:/user:SECRET@host/x") is None
+    assert jc.quotable_source("mailto:someone@example.com") is None
+    assert jc.quotable_source(["a@b"]) is None
+    assert jc.quotable_source(None) == "None"
+
+
 @pytest.mark.parametrize(
     "url",
     [
@@ -535,6 +574,11 @@ def test_source_credential_ignores_fragment_anchors_and_values_that_only_look_li
         "https:/user:hunter2@[::1/x",
         "https://user:hunter2@[::1]x/y",
         "ssh://git:hunter2@[::1/x",
+        "//alice:hunter2@[::1/x",
+        "ht\ttps://alice:hunter2@[::1/x",
+        "https://alice:hunter2@[::1/x\n",
+        "ht\r\ntps://alice:hunter2@[::1/x",
+        "//alice:hunter2@example.com/x",
     ],
 )
 def test_source_credential_finds_userinfo_in_malformed_addresses(url):

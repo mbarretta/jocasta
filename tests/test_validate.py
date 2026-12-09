@@ -343,6 +343,10 @@ def test_credential_fixture_fails_with_exactly_that_one_line_and_never_prints_th
         (f"https:/alice:{SECRET}@example.com/x", "userinfo"),
         (f"https:alice:{SECRET}@example.com/x", "userinfo"),
         (f"https://alice:{SECRET}@[::1/x", "userinfo"),
+        (f"//alice:{SECRET}@[::1/x", "userinfo"),
+        (f'"ht\\ttps://alice:{SECRET}@[::1/x"', "userinfo"),  # a YAML double-quoted scalar: \t is a real tab once parsed
+        (f"https://example.com/#/share?token={SECRET}", "token"),
+        (f"https://example.com/#!/x?access_token={SECRET}", "access_token"),
     ],
 )
 def test_credential_bearing_source_is_refused_without_a_fetch_and_without_the_secret(tmp_path, source, part, offline, flag):
@@ -363,7 +367,10 @@ def test_credential_bearing_source_via_cli_prints_no_secret_and_exits_1(tmp_path
 
 @pytest.mark.parametrize(
     "query",
-    ["?tab=readme", "?monkey=1&keyboard=2", "?page=2&sort=asc#section", "#token", "#api-key", "#L10-L20", "#json=abc,KEY", "?page=2;sort=asc"],
+    [
+        "?tab=readme", "?monkey=1&keyboard=2", "?page=2&sort=asc#section", "#token", "#api-key", "#L10-L20", "#json=abc,KEY", "?page=2;sort=asc",
+        "#/docs?page=2", "#section?token=",
+    ],
 )
 def test_ordinary_query_parameters_are_not_refused(tmp_path, query):
     root = _registry(tmp_path, source=f"https://example.com/docs{query}")
@@ -388,7 +395,17 @@ def test_unparseable_source_via_cli_exits_1_without_a_traceback(tmp_path):
     assert "is not an http(s) URL" in result.stdout
 
 
-@pytest.mark.parametrize("source", [f"https:/alice:{SECRET}@example.com/x", f"https://alice:{SECRET}@[::1/x", f"https://example.com/x#access_token={SECRET}"])
+@pytest.mark.parametrize(
+    "source",
+    [
+        f"https:/alice:{SECRET}@example.com/x",
+        f"https://alice:{SECRET}@[::1/x",
+        f"https://example.com/x#access_token={SECRET}",
+        f"//alice:{SECRET}@[::1/x",
+        f'"ht\\ttps://alice:{SECRET}@[::1/x"',  # a YAML double-quoted scalar: \t is a real tab once parsed
+        f"https://example.com/#/share?token={SECRET}",
+    ],
+)
 def test_newly_refused_sources_via_cli_print_no_secret(tmp_path, source):
     root = _registry(tmp_path, source=source)
     result = run_cli("--root", str(root), "--offline")
@@ -398,9 +415,20 @@ def test_newly_refused_sources_via_cli_print_no_secret(tmp_path, source):
     assert SECRET not in out and source not in out
 
 
-def test_non_http_uri_without_userinfo_keeps_the_not_an_http_url_failure(tmp_path):
-    root = _registry(tmp_path, source="mailto:someone@example.com")
-    assert validate.validate_registry(root, offline=True) == ["entries/thing.md: source: 'mailto:someone@example.com' is not an http(s) URL"]
+@pytest.mark.parametrize("source", [f"ftp:/user:{SECRET}@host/x", "mailto:someone@example.com"])
+def test_non_http_source_containing_at_is_reported_without_being_quoted(tmp_path, source):
+    root = _registry(tmp_path, source=source)
+    failures = validate.validate_registry(root, offline=True)
+    assert len(failures) == 1 and failures[0].startswith("entries/thing.md: source: ") and "is not an http(s) URL" in failures[0]
+    assert SECRET not in failures[0] and "someone" not in failures[0] and "host" not in failures[0] and "@" not in failures[0].replace("`@`", "")
+    result = run_cli("--root", str(root), "--offline")
+    assert result.returncode == 1 and "is not an http(s) URL" in result.stdout
+    assert SECRET not in result.stdout + result.stderr and "someone" not in result.stdout + result.stderr
+
+
+def test_non_http_source_without_at_is_still_quoted(tmp_path):
+    root = _registry(tmp_path, source="htps://github.com/x")
+    assert validate.validate_registry(root, offline=True) == ["entries/thing.md: source: 'htps://github.com/x' is not an http(s) URL"]
 
 
 def test_validate_help_lists_the_same_flags():

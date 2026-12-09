@@ -339,19 +339,25 @@ _CREDENTIAL_PARAMS_FOLDED = {name.casefold(): name for name in CREDENTIAL_PARAMS
 CREDENTIAL_USERINFO = "userinfo"
 
 
-# The authority of an address urllib cannot parse: after `scheme://`, or after an
-# http(s) scheme with any number of slashes, up to the next `/`, `?` or `#`.
-_AUTHORITY_RE = re.compile(r"\s*(?:https?:/*|[a-z][a-z0-9+.\-]*://)([^/?#]*)", re.IGNORECASE)
-_PAIR_SEPARATORS = re.compile(r"[&;]")
+# The authority of an address urllib cannot parse: after `scheme://`, a bare `//`, or
+# after an http(s) scheme with any number of slashes, up to the next `/`, `?` or `#`.
+_AUTHORITY_RE = re.compile(r"\s*(?:https?:/*|[a-z][a-z0-9+.\-]*://|//)([^/?#]*)", re.IGNORECASE)
+# urlsplit deletes these from an address before it parses; the by-hand split does the same.
+_URL_NOISE = str.maketrans("", "", "\t\r\n")
+_QUERY_PAIR_SEPARATORS = re.compile(r"[&;]")
+# A hash-routed fragment (`#/share?token=S`) carries its own query after a `?`.
+_FRAGMENT_PAIR_SEPARATORS = re.compile(r"[&;?]")
 
 
 def _credential_pair(pairs: str, *, need_value: bool) -> str | None:
-    """The ``CREDENTIAL_PARAMS`` entry a ``name=value`` list (``&`` or ``;`` separated) names, else ``None``.
+    """The ``CREDENTIAL_PARAMS`` entry a ``name=value`` list names, else ``None``.
 
-    ``need_value`` is for a ``#`` fragment, where a bare name is an anchor and
-    only a pair with ``=`` and a non-empty value is a parameter.
+    A query is ``&`` or ``;`` separated. ``need_value`` is for a ``#`` fragment,
+    where ``?`` separates pairs too (a hash-routed address) and a bare name is an
+    anchor, so only a pair with ``=`` and a non-empty value is a parameter.
     """
-    for piece in _PAIR_SEPARATORS.split(pairs):
+    separators = _FRAGMENT_PAIR_SEPARATORS if need_value else _QUERY_PAIR_SEPARATORS
+    for piece in separators.split(pairs):
         name, sep, value = piece.partition("=")
         if not name or (need_value and not (sep and value)):
             continue
@@ -365,14 +371,17 @@ def source_credential(url: object) -> str | None:
     """The part of ``url`` that carries a credential, or ``None`` when it carries none.
 
     Returns ``"userinfo"`` when the address has any userinfo (``user@host``,
-    ``user:secret@host``, including an http(s) address written with too few
-    slashes, and one urllib cannot parse), else the ``CREDENTIAL_PARAMS`` entry
-    that a parameter name matches, case-insensitively: in the query (any name,
-    ``&`` or ``;`` separated) or in the ``#`` fragment read as ``name=value``
-    pairs (only a pair with a non-empty value, so an anchor such as ``#token``
-    is not one). The return value is always one of those fixed words, never
-    text taken from ``url``, so a caller can print it without printing the
-    secret. Runs on any string, http(s) or not, and never touches the network.
+    ``user:secret@host``), including an http(s) address written with too few
+    slashes, one with a scheme-relative ``//`` authority, and one urllib cannot
+    parse (read with tab, CR and LF removed, as urllib reads it). Otherwise
+    returns the ``CREDENTIAL_PARAMS`` entry that a parameter name matches,
+    case-insensitively: in the query (any name, ``&`` or ``;`` separated) or in
+    the ``#`` fragment read as ``name=value`` pairs, where ``?`` also separates
+    them, as in ``#/share?token=S``. Only a fragment pair with a non-empty value
+    counts, so an anchor such as ``#token`` is not one. The return value is
+    always one of those fixed words, never text taken from ``url``, so a caller
+    can print it without printing the secret. Runs on any string, http(s) or
+    not, and never touches the network.
     """
     if not isinstance(url, str):
         return None
@@ -380,7 +389,7 @@ def source_credential(url: object) -> str | None:
     try:
         parts = urllib.parse.urlsplit(text)
     except ValueError:  # unparseable: split by hand so a secret in it is still found
-        rest, _, fragment = text.partition("#")
+        rest, _, fragment = text.translate(_URL_NOISE).partition("#")
         rest, _, query = rest.partition("?")
         match = _AUTHORITY_RE.match(rest)
         netloc = match.group(1) if match else ""
@@ -398,6 +407,16 @@ def credential_failure(part: str) -> str:
     """What every caller says when a source is refused for ``part``; it never carries the address."""
     what = CREDENTIAL_USERINFO if part == CREDENTIAL_USERINFO else f"query parameter `{part}`"
     return f"carries a credential ({what}); give an address that relies on the reader's own access"
+
+
+def quotable_source(source: object) -> str | None:
+    """``repr(source)`` for a failure line, or ``None`` when it contains ``@`` and so must not be printed.
+
+    An address with ``@`` may carry userinfo that no parser read (``ftp:/user:secret@host``),
+    so a line that says "not an http(s) URL" says so without the address (D-13, P-4).
+    """
+    text = repr(source)
+    return None if "@" in text else text
 
 
 def github_repo_from_url(url: object) -> tuple[str, str] | None:
