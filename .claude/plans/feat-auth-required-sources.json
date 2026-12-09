@@ -101,6 +101,18 @@
     {
       "timestamp": "2026-12-09T10:55:31-05:00",
       "note": "Dispatched task 2 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-auth-task-2 (managed: single-task wave goes to a runner)"
+    },
+    {
+      "timestamp": "2026-12-09T11:00:50-05:00",
+      "note": "[task 2, attempt 1] Task 2: validator and stale sweep now refuse any source carrying userinfo or a listed credential query parameter (jc.source_credential and jc.CREDENTIAL_PARAMS), before reachability and under --offline, naming only the part and never the address."
+    },
+    {
+      "timestamp": "2026-12-09T11:00:50-05:00",
+      "note": "[task 2, attempt 1] Code-review rejection: credentials carried in a URL fragment or a semicolon-separated query are not detected, because D-13 and ac1 scope the rule to userinfo and query parameters."
+    },
+    {
+      "timestamp": "2026-12-09T11:01:20-05:00",
+      "note": "Ran post-merge build: 2 commands; all succeeded (wave 2)."
     }
   ],
   "tasks": [
@@ -262,7 +274,7 @@
     {
       "id": "2",
       "title": "Refuse credential-bearing sources in the validator and the stale sweep (charter D-13, P-4)",
-      "status": "in_progress",
+      "status": "complete",
       "depends_on": [
         "1"
       ],
@@ -321,8 +333,104 @@
         "tests/test_register_reference.py",
         "tests/fixtures/"
       ],
-      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-auth-task-2",
-      "branch": "harness/feat-auth-required-sources/task-2"
+      "worktree": "",
+      "branch": "",
+      "verdicts": [
+        {
+          "overall": "PASS",
+          "verification": "PASS",
+          "criteria": "PASS",
+          "criteria_critical": "PASS",
+          "constraints": "PASS",
+          "quality": "PASS",
+          "no_placeholders": "PASS",
+          "no_test_weakening": "PASS",
+          "issues": [],
+          "notes": "I ran `uv run pytest -q` and `validate.py --root template --offline` in the worktree. pytest gave 664 passed, and the template validated clean (0 entries, rc=0). The diff adds `CREDENTIAL_PARAMS` (19 names, a superset of the AC's required list), `source_credential` and `credential_failure` to `scripts/jocasta_common.py`. `validate._check_source` runs the credential check first, so a refused source is never fetched and the refusal also applies under `--offline`. `stale_sweep.decide` skips such an entry before any probe, with a notice that names the entry and the part and never the address. The detector returns only fixed words (`userinfo` or the listed parameter name), never text taken from the URL. Tests assert the secret value and `example.com` are absent from validator and sweep output, including through the real CLI. They also assert the fixture yields exactly one line, and a `_never_fetched` stub fails the test if a credential-bearing source is fetched. The detector tests cover userinfo, every listed parameter, case-insensitivity, `monkey` and other names that only contain a listed word, and harmless queries. `schema.md` documents the refusal and the full list citing D-13 and P-4, with a test pinning that row against `CREDENTIAL_PARAMS`. `register.md` gains one sentence on the validator rule while keeping its own pre-draft check, and `test_register_reference.py` pins it. Constraints: CHARTER.md and CLAUDE.md are untouched (empty diff stat), `SCHEMA_VERSION` and the template are untouched, and the only other `source` failure lines are the non-http(s) line and the unreachable line, both after the credential refusal. The unflagged reachability outcomes are unchanged, since the added code is a pre-check that returns early. A grep of the diff for `does not exist` found nothing, no CLI flag changed, the new schema.md and register.md prose is single-line, and the N-6 and R-8 guard tests are green. Test-integrity enumeration: no deleted or renamed files, and `git diff main...HEAD -- tests` shows zero removed lines. Test changes are additive, apart from one new `INVALID_CASES` parametrization row. No skip or xfail markers appeared, and a placeholder grep of the diff found none. One removed line in `scripts/` is a docstring line for the `source` rule that was extended, not tests.",
+          "timestamp": "2026-12-09T11:00:49-05:00"
+        }
+      ],
+      "self_review": {
+        "applied": 1,
+        "deferred": 0,
+        "rejected": 1,
+        "recorded_at": "2026-12-09T11:00:50-05:00"
+      },
+      "drift": {
+        "predicted": 10,
+        "touched": 11,
+        "unpredicted": 0,
+        "ratio": 0,
+        "recorded_at": "2026-12-09T11:00:50-05:00"
+      },
+      "dispatches": [
+        {
+          "agent_id": "a8f123ec38f84f036",
+          "parent_agent_id": null,
+          "agent_type": "mab-harness:harness-task-runner",
+          "role": "task_runner",
+          "spawn_depth": 1,
+          "attempt": null,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 8,
+          "input_tokens": 22,
+          "output_tokens": 5963,
+          "cache_read_tokens": 336132,
+          "cache_creation_tokens": 59572,
+          "tool_uses": 5,
+          "started_at": "2026-12-09T15:55:44.802Z",
+          "ended_at": "2026-12-09T16:00:20.007Z",
+          "duration_ms": 275205,
+          "source": "transcript",
+          "recorded_at": "2026-12-09T11:00:51-05:00"
+        },
+        {
+          "agent_id": "adab8a414cb71b7c8",
+          "parent_agent_id": "a8f123ec38f84f036",
+          "agent_type": "mab-harness:harness-implementer",
+          "role": "implementer",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 26,
+          "input_tokens": 54,
+          "output_tokens": 19864,
+          "cache_read_tokens": 1817055,
+          "cache_creation_tokens": 94893,
+          "tool_uses": 28,
+          "started_at": "2026-12-09T15:55:55.375Z",
+          "ended_at": "2026-12-09T15:59:19.689Z",
+          "duration_ms": 204314,
+          "source": "transcript",
+          "recorded_at": "2026-12-09T11:00:51-05:00"
+        },
+        {
+          "agent_id": "ad25755cd65ce1d51",
+          "parent_agent_id": "a8f123ec38f84f036",
+          "agent_type": "mab-harness:harness-evaluator",
+          "role": "evaluator",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 6,
+          "input_tokens": 12,
+          "output_tokens": 2888,
+          "cache_read_tokens": 231891,
+          "cache_creation_tokens": 62200,
+          "tool_uses": 8,
+          "started_at": "2026-12-09T15:59:25.317Z",
+          "ended_at": "2026-12-09T16:00:05.774Z",
+          "duration_ms": 40457,
+          "source": "transcript",
+          "recorded_at": "2026-12-09T11:00:51-05:00"
+        }
+      ]
     },
     {
       "id": "3",
@@ -714,6 +822,13 @@
         "phase": "7.4",
         "decision": "merged wave 1: tasks 1,4 → main; pushed",
         "reason": "merge explicitly approved in the same user message ('Merge and continue'); post-merge build green"
+      },
+      {
+        "id": "ad4",
+        "timestamp": "2026-12-09T11:01:20-05:00",
+        "phase": "7.4",
+        "decision": "merged wave 2: task 2 → main; pushed",
+        "reason": "pre-authorized at the go gate; post-merge build green"
       }
     ]
   }
