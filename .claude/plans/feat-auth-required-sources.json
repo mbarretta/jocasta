@@ -117,6 +117,18 @@
     {
       "timestamp": "2026-12-09T11:01:30-05:00",
       "note": "Dispatched task 3 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-auth-task-3 (managed: single-task wave goes to a runner)"
+    },
+    {
+      "timestamp": "2026-12-09T11:05:43-05:00",
+      "note": "[task 3, attempt 1] Task 3 removed the interim sign-in refusal from register.md; the skill now reads .private for github.com sources, sets auth_required: true without asking, and asks one sign-in question only after the validator reports an access refusal; the tests were updated to pin this."
+    },
+    {
+      "timestamp": "2026-12-09T11:05:43-05:00",
+      "note": "Task 3 runner returned blocked/evaluator_malformed: implementer committed 1142f90, but both nested evaluators returned prose with no VERDICT block (0 verdicts). Recovery per the malformed-report tree: commits present, no verdicts → spawn harness-evaluator directly over the committed diff, legacy-style."
+    },
+    {
+      "timestamp": "2026-12-09T11:07:16-05:00",
+      "note": "Ran post-merge build: 2 commands; all succeeded (wave 3)."
     }
   ],
   "tasks": [
@@ -439,7 +451,7 @@
     {
       "id": "3",
       "title": "Teach register to set auth_required and remove the interim sign-in refusal (charter D-13)",
-      "status": "in_progress",
+      "status": "complete",
       "depends_on": [
         "2"
       ],
@@ -477,8 +489,148 @@
         "skills/jocasta/references/register.md",
         "tests/test_register_reference.py"
       ],
-      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-auth-task-3",
-      "branch": "harness/feat-auth-required-sources/task-3"
+      "worktree": "",
+      "branch": "",
+      "dispatches": [
+        {
+          "agent_id": "af1049ebd8d94bbb3",
+          "parent_agent_id": null,
+          "agent_type": "mab-harness:harness-task-runner",
+          "role": "task_runner",
+          "spawn_depth": 1,
+          "attempt": null,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 10,
+          "input_tokens": 28,
+          "output_tokens": 6832,
+          "cache_read_tokens": 491620,
+          "cache_creation_tokens": 54016,
+          "tool_uses": 6,
+          "started_at": "2026-12-09T16:01:44.718Z",
+          "ended_at": "2026-12-09T16:05:23.795Z",
+          "duration_ms": 219077,
+          "source": "transcript",
+          "recorded_at": "2026-12-09T11:05:42-05:00"
+        },
+        {
+          "agent_id": "a939ac5a6382563a2",
+          "parent_agent_id": "af1049ebd8d94bbb3",
+          "agent_type": "mab-harness:harness-implementer",
+          "role": "implementer",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 13,
+          "input_tokens": 28,
+          "output_tokens": 11074,
+          "cache_read_tokens": 764588,
+          "cache_creation_tokens": 64328,
+          "tool_uses": 15,
+          "started_at": "2026-12-09T16:01:58.361Z",
+          "ended_at": "2026-12-09T16:03:50.365Z",
+          "duration_ms": 112004,
+          "source": "transcript",
+          "recorded_at": "2026-12-09T11:05:42-05:00"
+        },
+        {
+          "agent_id": "acf5afb26c76e9ad6",
+          "parent_agent_id": "af1049ebd8d94bbb3",
+          "agent_type": "mab-harness:harness-evaluator",
+          "role": "evaluator",
+          "spawn_depth": 2,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 4,
+          "input_tokens": 8,
+          "output_tokens": 2240,
+          "cache_read_tokens": 111180,
+          "cache_creation_tokens": 43597,
+          "tool_uses": 6,
+          "started_at": "2026-12-09T16:03:57.187Z",
+          "ended_at": "2026-12-09T16:04:30.103Z",
+          "duration_ms": 32916,
+          "source": "transcript",
+          "recorded_at": "2026-12-09T11:05:42-05:00"
+        },
+        {
+          "agent_id": "a2c0d3a2e63fff613",
+          "parent_agent_id": "af1049ebd8d94bbb3",
+          "agent_type": "mab-harness:harness-evaluator",
+          "role": "evaluator",
+          "spawn_depth": 2,
+          "attempt": 2,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 6,
+          "input_tokens": 12,
+          "output_tokens": 2495,
+          "cache_read_tokens": 178011,
+          "cache_creation_tokens": 38507,
+          "tool_uses": 8,
+          "started_at": "2026-12-09T16:04:37.886Z",
+          "ended_at": "2026-12-09T16:05:12.729Z",
+          "duration_ms": 34843,
+          "source": "transcript",
+          "recorded_at": "2026-12-09T11:05:42-05:00"
+        },
+        {
+          "agent_id": "aa076f8f878db34e8",
+          "parent_agent_id": null,
+          "agent_type": "mab-harness:harness-evaluator",
+          "role": "evaluator",
+          "spawn_depth": 1,
+          "attempt": 1,
+          "model_requested": "sonnet",
+          "model_resolved": "claude-sonnet-5-5",
+          "effort": "high",
+          "turns": 6,
+          "input_tokens": 12,
+          "output_tokens": 3357,
+          "cache_read_tokens": 228063,
+          "cache_creation_tokens": 47106,
+          "tool_uses": 9,
+          "started_at": "2026-12-09T16:05:57.661Z",
+          "ended_at": "2026-12-09T16:06:37.879Z",
+          "duration_ms": 40218,
+          "source": "transcript",
+          "recorded_at": "2026-12-09T11:07:00-05:00"
+        }
+      ],
+      "verdicts": [
+        {
+          "overall": "PASS",
+          "verification": "PASS",
+          "criteria": "PASS",
+          "criteria_critical": "PASS",
+          "constraints": "PASS",
+          "quality": "PASS",
+          "no_placeholders": "PASS",
+          "no_test_weakening": "PASS",
+          "issues": [],
+          "notes": "Verification is green (668 passed, template validates clean). ac1 to ac4 are verified against register.md text and the new tests, and the hint wording the skill keys on matches ACCESS_REFUSAL_HINT in jocasta_common.py. The replaced interim-refusal test now asserts more than before, so it is a deliberate update and not weakening. All five plan constraints were checked by grep or diff and none is crossed. The diff deletes no files, adds no skips, and introduces no placeholders.",
+          "timestamp": "2026-12-09T11:07:00-05:00"
+        }
+      ],
+      "self_review": {
+        "applied": 1,
+        "deferred": 0,
+        "rejected": 0,
+        "recorded_at": "2026-12-09T11:07:00-05:00"
+      },
+      "drift": {
+        "predicted": 2,
+        "touched": 2,
+        "unpredicted": 0,
+        "ratio": 0,
+        "recorded_at": "2026-12-09T11:07:00-05:00"
+      }
     },
     {
       "id": "4",
@@ -835,6 +987,20 @@
         "phase": "7.4",
         "decision": "merged wave 2: task 2 → main; pushed",
         "reason": "pre-authorized at the go gate; post-merge build green"
+      },
+      {
+        "id": "ad5",
+        "timestamp": "2026-12-09T11:05:43-05:00",
+        "phase": "6",
+        "decision": "task 3: blocked/evaluator_malformed recovered by dispatching harness-evaluator directly over commit 1142f90 (no new implementer)",
+        "reason": "commits present and no transcribed verdicts; the protocol forbids a fresh runner on unevaluated work"
+      },
+      {
+        "id": "ad6",
+        "timestamp": "2026-12-09T11:07:17-05:00",
+        "phase": "7.4",
+        "decision": "merged wave 3: task 3 → main; pushed",
+        "reason": "pre-authorized at the go gate; directly dispatched evaluator returned PASS; post-merge build green"
       }
     ]
   }
