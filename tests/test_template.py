@@ -622,3 +622,20 @@ def test_nothing_in_template_or_github_names_an_organization():
     for path, text in text_under(TEMPLATE, MACHINERY_GITHUB).items():
         for name in FORBIDDEN_ORG_NAMES:
             assert name not in text.lower(), f"{path} names {name}"
+
+
+@pytest.mark.parametrize("readme", [TEMPLATE / "README.md", REPO_ROOT / "README.md"], ids=rel)
+def test_readmes_describe_sources_behind_a_sign_in_as_auth_required(readme):
+    # Charter D-13: such sources are registered with auth_required, and the checks confirm only that the host answers.
+    text = readme.read_text()
+    assert "`auth_required: true`" in text and "host answers" in text, text
+    assert "cannot be recorded yet" not in text
+    assert "cannot confirm their sources are still there" not in text
+
+
+def test_machinery_readme_says_additive_changes_ship_in_place_under_the_same_schema_version():
+    text = (REPO_ROOT / "README.md").read_text()
+    assert "ships in place under the same schema version" in text
+    assert "`v1` tag moved forward" in text
+    assert "`auth_required`" in text and "D-13" in text and "D-11" in text
+    assert "ships as a new tag and a new schema version together" in text  # the incompatible case keeps its rule

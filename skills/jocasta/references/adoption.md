@@ -1,6 +1,6 @@
 # adopt and unadopt
 
-Two modes that record whether the caller uses a tool. Adoption is the signal search ranks on after fit (charter R-7): an entry three colleagues have adopted is a better first answer than one nobody has. Both modes edit one file, `adoption.yaml`, commit directly to the default branch, and never touch an entry.
+Two modes that record whether the caller uses an asset. Adoption is the signal search ranks on after fit (charter R-7): an entry three colleagues have adopted is a better first answer than one nobody has. Both modes edit one file, `adoption.yaml`, commit directly to the default branch, and never touch an entry.
 
 ## What is recorded, and by whom
 

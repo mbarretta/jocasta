@@ -15,10 +15,10 @@ Every closing message opens with the plain statement of what was committed (path
 
 ## `deprecate <name>`
 
-Marks a tool retired. The entry keeps its name, owner, source, body, and adopters; only `status` and the `deprecated` block change.
+Marks an asset retired. The entry keeps its name, owner, source, body, and adopters; only `status` and the `deprecated` block change.
 
 1. If the entry is already `status: deprecated`, nothing is written. Report its route and date: "`<name>` was retired on `<date>` (route: `<route>`)." Stop.
-2. Ask for the reason in one question, and accept "none": "Why is `<name>` being retired? One line, or say none." If the answer names a replacement tool, check the replacement appears in the archive and mention it in the note by its entry name.
+2. Ask for the reason in one question, and accept "none": "Why is `<name>` being retired? One line, or say none." If the answer names a replacement asset, check the replacement appears in the archive and mention it in the note by its entry name.
 3. Edit the frontmatter:
 
    ```yaml
@@ -35,7 +35,7 @@ Marks a tool retired. The entry keeps its name, owner, source, body, and adopter
 
 5. **Caller is not the owner** (including when the entry is unowned): `route: consensus`, `date` is today, the day the retirement is proposed. Follow the PR recipe in `write-paths.md`: branch `jocasta/deprecate-<name>-<login>`, label `deprecation`, body "Why:" from step 2. Then tell the user, in plain words, how the PR is decided: it merges when `<owner>` approves it, or when one more person who is not `<owner>` approves it (the author is the first of the two voices). For an unowned entry only the second path applies, and you say so.
 
-Adopters are not touched. People who recorded that they use the tool still do; the archive now shows them a retired tool, which is the point.
+Adopters are not touched. People who recorded that they use the asset still do; the archive now shows them a retired asset, which is the point.
 
 ## `transfer <name> <login>`
 
@@ -52,14 +52,14 @@ The successor is not asked. Ownership in the archive is one accountable name, an
 
 ## `release <name>`
 
-Gives up ownership without retiring the tool. Owner only, direct commit.
+Gives up ownership without retiring the asset. Owner only, direct commit.
 
 1. **Caller is not the owner:** nothing is written; say who owns it.
 2. **Entry is already unowned:** nothing is written; say it is unowned and that `claim <name>` takes it.
 3. Edit `owner: ~`. `status` stays exactly as it was; a released entry is still active if it was active, and search shows it as unowned (charter R-4; the "Ownership states" section of `references/schema.md`).
 4. Direct commit with message `release <name>`.
 
-Tell the user what the archive now says: the tool is listed, unowned, and anyone may claim it; if nobody does and its source goes dark, the stale sweep will propose retiring it. A release is not a deprecation, and the response must not imply the tool is gone.
+Tell the user what the archive now says: the asset is listed, unowned, and anyone may claim it; if nobody does and its source goes dark, the stale sweep will propose retiring it. A release is not a deprecation, and the response must not imply the asset is gone.
 
 ## `claim <name>`
 
@@ -80,7 +80,7 @@ When the PR merges, the caller is the owner and every owner-only mode is theirs.
 1. **Already merged or closed:** nothing happens. The script never closes, reopens, or comments on a closed PR.
 2. **Exactly one `entries/<name>.md`:** a PR that changes any other set of files (two files, `adoption.yaml`, `entries/README.md`, a file in a subdirectory of `entries/`, a deleted or renamed entry) gets one comment explaining why and is not merged. Fix it by splitting the change; the PR stays open.
 3. **Owner from the default branch:** the script reads the entry as it is on the default branch, not as the PR would make it (otherwise a claim could approve itself). `owner: ~` means **no owner**. A file that is not on the default branch is a new entry, which only its owner may add by direct commit (`register`); a PR adding one gets one comment and is not merged, whatever the votes.
-4. **Only a deprecation or a claim:** the script parses the entry on both sides (default branch and PR head) and compares the values, so quoting and whitespace do not matter but every field and the body do. Exactly two shapes pass: a **deprecation** (`status: active` becomes `status: deprecated`, a `deprecated` block appears whose `route` is `owner`, `consensus`, or `stale-source`, every other field is unchanged, and the body is unchanged or has text appended) or a **claim** (`owner` becomes the PR author's login and nothing else changes). Any other change (`install`, `source`, `kind`, `name`, a rewritten body, a claim naming someone other than the author, a deprecation bundled with a claim) gets one comment naming the changed fields and is not merged, even with the owner's approval. Two votes can retire a tool or hand it over; they cannot edit the `install` line that teammates copy and run. Anything else is the owner's to change by direct commit. The stale sweep's PRs (`route: stale-source`) are deprecations of this exact shape and merge under the same rules as a person's.
+4. **Only a deprecation or a claim:** the script parses the entry on both sides (default branch and PR head) and compares the values, so quoting and whitespace do not matter but every field and the body do. Exactly two shapes pass: a **deprecation** (`status: active` becomes `status: deprecated`, a `deprecated` block appears whose `route` is `owner`, `consensus`, or `stale-source`, every other field is unchanged, and the body is unchanged or has text appended) or a **claim** (`owner` becomes the PR author's login and nothing else changes). Any other change (`install`, `source`, `kind`, `name`, a rewritten body, a claim naming someone other than the author, a deprecation bundled with a claim) gets one comment naming the changed fields and is not merged, even with the owner's approval. Two votes can retire an asset or hand it over; they cannot edit the `install` line that teammates copy and run. Anything else is the owner's to change by direct commit. The stale sweep's PRs (`route: stale-source`) are deprecations of this exact shape and merge under the same rules as a person's.
 5. **Only insiders vote:** a review counts only when GitHub reports its author as `OWNER`, `MEMBER`, or `COLLABORATOR` of the instance repository; reviews from `[bot]` accounts and from outside accounts (`NONE`, `CONTRIBUTOR`, ...) are ignored. The PR author is a voice under the same test. On a public instance anyone with a GitHub account can open a PR or leave an approving review; this rule is what keeps the count to people the instance has let in.
 6. **Latest review per person:** each reviewer's most recent approval, "request changes", or dismissal is the one that counts. An approval that was later dismissed or followed by "request changes" is gone; a later plain comment (`COMMENTED`) changes nothing, so an owner who requests changes and then discusses in a comment is still blocking. Logins are matched the way GitHub matches them, without regard to case: `owner: Alice` is the reviewer `alice`.
 7. **Owner approved:** merge, route `owner`.

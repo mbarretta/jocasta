@@ -37,7 +37,7 @@ One block per candidate, in rank order. Every line comes from the entry or from 
    owner: `<login>`                       (or: owner: unowned)
    status: active                         (or: status: deprecated — retired by its owner on <date>: <note>)
    adopters: <N>
-   source: <source URL>
+   source: <source URL>                   (append ` — needs sign-in` when the entry has `auth_required: true`; add nothing otherwise)
    install: `<install line>`              (omit this line when the entry has no install field)
 ```
 
@@ -49,7 +49,7 @@ Rules for each line:
 - **owner**: the `owner` login. When the frontmatter has `owner: ~`, write `unowned` (never "orphaned" or "abandoned"; the entry is active and anyone may `claim` it).
 - **status**: `active`, or `deprecated` followed by the route in words and the date from the `deprecated` block: `retired by its owner on <date>`, `retired by consensus on <date>`, or `retired because its source no longer answers, on <date>`. Append the `note` after a colon when there is one. A deprecated entry is never dropped from the list and never shown without this marking (charter R-5); the reader must be able to see at a glance that it is retired and why.
 - **adopters**: the count of logins under the name in `adoption.yaml`; `0` when the name is not there.
-- **source**: the `source` URL verbatim.
+- **source**: the `source` URL verbatim. When the entry has `auth_required: true`, follow it with ` — needs sign-in`, so a reader who meets a login page or a 404 at the source knows that is expected and not a sign the archive is wrong (charter D-13, P-1). For an entry without the flag, or with `auth_required: false`, add nothing.
 - **install**: the `install` line in backticks, only when present. In v1 the user runs it by hand; the archive never runs anything (charter N-3, D-6).
 
 After the list, at most one sentence of register (references/voice.md). If an entry could not be read in step 1, name the file here in one plain sentence.
@@ -96,6 +96,7 @@ Prints one entry in full and who has adopted it. After the snapshot refresh:
 1. Look for `entries/<name>.md`. Match the name exactly; names are kebab-case and case-sensitive.
 2. If the file is present, print, in this order:
    - the frontmatter, as a fenced `yaml` block, byte for byte as written in the file, which includes `kind` along with every other key (including `owner: ~` for a released entry and the whole `deprecated` block when there is one);
+   - when the frontmatter has `auth_required: true`, the line `source: <source URL> — needs sign-in` directly beneath the block, the same marker search shows beside the source, and nothing for an entry without the flag;
    - the body, as written;
    - the adopters: the list of logins under `<name>` in `adoption.yaml`, one per line, or the line `adopters: none recorded` when the name is absent from the file.
 

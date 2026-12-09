@@ -163,3 +163,11 @@ def test_mode_table_write_paths_agree_with_write_paths_reference():
     # And the modes outside the table are named there as outside it.
     for mode in ("init", "connect", "search", "show"):
         assert f"`{mode}`" in write_paths, f"write-paths.md does not account for {mode}"
+
+
+def test_boundaries_state_the_sign_in_rule_and_no_longer_say_it_cannot_be_recorded():
+    # Charter D-13: a source behind a sign-in is registered with auth_required, and the checks confirm only that its host answers.
+    text = SKILL_MD.read_text()
+    boundaries = text.split("## Boundaries", 1)[1].split("\n## ", 1)[0]
+    assert "`auth_required: true`" in boundaries and "host answers" in boundaries and "D-13" in boundaries
+    assert "cannot be recorded yet" not in text
