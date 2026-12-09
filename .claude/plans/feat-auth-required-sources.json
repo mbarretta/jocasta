@@ -1,0 +1,458 @@
+{
+  "slug": "feat-auth-required-sources",
+  "title": "Admit sources behind a sign-in with an optional auth_required flag, and refuse credential-bearing sources (charter D-13)",
+  "kind": "feature",
+  "mode": "dev",
+  "created": "2026-12-09",
+  "status": "in_progress",
+  "context": "Charter D-13 (v2.2, approved 2026-12-08) settles the sign-in half of T-4. Today, every validate run in CI checks every entry with a token that sees only the registry repo, so an entry for a private GitHub repo elsewhere returns 404 and turns every run red, and the weekly sweep proposes deprecating it; a 401 or 403 from any other host is treated as dead (jocasta_common.py is_reachable). Interviewed one question at a time, the user chose: (a) an entry whose source needs a sign-in carries `auth_required: true`, an optional boolean that means false when absent (snake_case, matching jocasta.yaml's keys); (b) for a flagged source the reachability gate passes on any HTTP answer, 401, 403 and 404 included, and fails only when nothing answers, and the stale sweep proposes deprecation for it only when the host stops answering; (c) register sets the flag from `gh api repos/o/r --jq .private` for a github.com repo and asks elsewhere only after an access refusal, and the validator's failure line names the flag as the fix; (d) search and show mark such an entry 'needs sign-in'; (e) it ships in place under schema version 1 and the v1 tag moves after merge with separate approval; (f) the validator also refuses any source carrying a credential (userinfo, or a signature or token query parameter), making sec2's register.md prose a mechanical gate (P-4). Non-HTTP URIs stay out of scope (charter T-5). The interim 'cannot be recorded yet (D-13)' text that improve-d11-asset-kinds left in register.md, SKILL.md and README.md is replaced. The prose 'tool' wording left in ownership.md and adoption.md is swept here, as the user approved at the end of the previous plan.",
+  "charter": {
+    "path": "CHARTER.md",
+    "checked_at": "2026-12-09T09:40:00-05:00",
+    "advances": [
+      "R-2",
+      "R-5",
+      "R-6"
+    ],
+    "tensions": [],
+    "reconciled_at": null,
+    "amendments": []
+  },
+  "verification": "uv run pytest -q && uv run python scripts/validate.py --root template --offline",
+  "constraints": [
+    "SCHEMA_VERSION stays 1 and template/jocasta.yaml keeps `schema_version: 1`; `auth_required` is the only new frontmatter key and it is optional; an entry that validates on main still validates unless its source carries a credential (charter D-13, N-7, P-2)",
+    "For an entry without `auth_required: true`, reachability outcomes are exactly as on main for every response; only the wording of its failure line may change, to add the sign-in hint (charter D-13)",
+    "No failure line, sweep report line, PR body, or deprecation note prints a credential-bearing source's userinfo or query values (charter D-13)",
+    "The CLI contracts are unchanged: `validate.py --root DIR [--offline] [--changed-only REF --actor LOGIN [--event NAME]]`, `consensus_merge.py --repo OWNER/REPO --pr N`, `stale_sweep.py --root DIR --repo OWNER/REPO [--dry-run]`; runtime code stays Python stdlib plus PyYAML",
+    "Skill text never says an asset 'does not exist' (charter R-8, D-7), and nothing under scripts/, template/, skills/, or .github/ names any one organization, team, or company (charter N-6)"
+  ],
+  "parallelism": "auto",
+  "wave_execution": "runner",
+  "signing_disabled": false,
+  "security_audit": "auto",
+  "quality_review": "auto",
+  "deferred_review": "auto",
+  "plan_review": "auto",
+  "sweep": false,
+  "model_overrides": {
+    "task_runner": "sonnet",
+    "implementer": "sonnet",
+    "evaluator": "sonnet",
+    "security_auditor": null,
+    "quality_reviewer": "sonnet"
+  },
+  "deferrals": [],
+  "gap_notes": [],
+  "security_findings": [],
+  "quality_findings": [],
+  "log": [
+    {
+      "timestamp": "2026-12-09T09:31:28-05:00",
+      "note": "Codex plan review: 2 rounds; verdict approve; 2 applied / 0 deferred / 0 rejected (pr1: task 3 depends on task 2; pr2: task 4 ac7 reconciles README's release paragraph)."
+    },
+    {
+      "timestamp": "2026-12-09T10:39:55-05:00",
+      "note": "Phase 4.5: 3 waves — [1,4], [2], [3]; cycle base 0228afbfd1176bde9965748fec0a9bb8e4a7d1df. User approved the plan at the confirm gate; the v1 tag moves after the plan lands."
+    },
+    {
+      "timestamp": "2026-12-09T10:39:55-05:00",
+      "note": "Wave dispatch mode: runner"
+    },
+    {
+      "timestamp": "2026-12-09T10:39:56-05:00",
+      "note": "Plan started: task 1 dispatched"
+    },
+    {
+      "timestamp": "2026-12-09T10:39:56-05:00",
+      "note": "Dispatched task 1 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-auth-task-1"
+    },
+    {
+      "timestamp": "2026-12-09T10:39:57-05:00",
+      "note": "Dispatched task 4 to harness-task-runner in worktree /Users/michael.barretta/workspace/worktrees/jocasta-auth-task-4"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "1",
+      "title": "Add the optional auth_required field and give flagged sources a host-answers check in the validator and the stale sweep (charter D-13)",
+      "status": "in_progress",
+      "depends_on": [],
+      "files": [
+        "scripts/jocasta_common.py",
+        "scripts/validate.py",
+        "scripts/stale_sweep.py",
+        "skills/jocasta/references/schema.md",
+        "tests/test_common.py",
+        "tests/test_validate.py",
+        "tests/test_stale_sweep.py",
+        "tests/fixtures/"
+      ],
+      "why": "Charter D-13: a source behind a sign-in must be registrable without turning every CI run red, and the gate for it proves only that the host answers; the mechanism decides this, not prose (P-4).",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "critical": true,
+          "text": "`auth_required` is a known optional frontmatter key (KNOWN_KEYS and schema.md's field table). When present it must be a YAML boolean, and anything else (a string such as \"yes\", a number, null) fails with one line naming the key. Absent means false. A fixture under tests/fixtures/invalid/ fails with exactly that line, following the one-fixture-per-rule convention"
+        },
+        {
+          "id": "ac2",
+          "critical": true,
+          "text": "For an entry with `auth_required: true`, the source check passes on any HTTP answer from the host, 401, 403, 404 and 5xx included, and fails only when nothing answers: DNS failure, refused connection, TLS error, or timeout. For a github.com source, a `gh api` failure that reports an HTTP status (e.g. `HTTP 404`) counts as an answer. `gh` timing out, being absent, or failing without an HTTP status does not. Tests cover every one of these outcomes with faked HTTP and a faked `gh`, never the network"
+        },
+        {
+          "id": "ac3",
+          "critical": true,
+          "text": "For an entry without the flag, or with `auth_required: false`, every response gives the same pass or fail as on main. The one change: when the failure was an access refusal (HTTP 401 or 403 from the host, or an HTTP 404 reported by `gh api` for a github.com source), the failure line adds a hint that names the fix, to set `auth_required: true` if the source needs a sign-in. Every existing reachability test still passes unedited, apart from any assertion on the exact text of an access-refusal line"
+        },
+        {
+          "id": "ac4",
+          "critical": true,
+          "text": "scripts/stale_sweep.py applies the same rule. A flagged entry is proposed for deprecation only when both attempts get no answer from its host. An access refusal on a flagged entry counts as reachable, with a detail saying the source needs a sign-in, and never as stale. Unflagged entries behave exactly as on main. tests/test_stale_sweep.py covers a flagged refusal (not proposed), a flagged no-answer (proposed), and an unflagged refusal (proposed, as on main)"
+        },
+        {
+          "id": "ac5",
+          "text": "skills/jocasta/references/schema.md documents the new `auth_required` row (type, default, which kinds of sources it is for, and a rationale citing D-13 and P-1's accepted tradeoff), and updates the `source` row: host-answers for flagged sources, and the sign-in hint for unflagged access refusals. Skipping reachability under `--offline` is unchanged"
+        },
+        {
+          "id": "ac6",
+          "text": "plan.verification passes, and `validate.py --help` shows the same flags as on main"
+        }
+      ],
+      "predicted_files": [
+        "scripts/jocasta_common.py",
+        "scripts/validate.py",
+        "scripts/stale_sweep.py",
+        "skills/jocasta/references/schema.md",
+        "tests/test_common.py",
+        "tests/test_validate.py",
+        "tests/test_stale_sweep.py",
+        "tests/fixtures/"
+      ],
+      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-auth-task-1",
+      "branch": "harness/feat-auth-required-sources/task-1"
+    },
+    {
+      "id": "2",
+      "title": "Refuse credential-bearing sources in the validator and the stale sweep (charter D-13, P-4)",
+      "status": "pending",
+      "depends_on": [
+        "1"
+      ],
+      "files": [
+        "scripts/jocasta_common.py",
+        "scripts/validate.py",
+        "scripts/stale_sweep.py",
+        "skills/jocasta/references/schema.md",
+        "skills/jocasta/references/register.md",
+        "tests/test_common.py",
+        "tests/test_validate.py",
+        "tests/test_stale_sweep.py",
+        "tests/test_register_reference.py",
+        "tests/fixtures/"
+      ],
+      "why": "Charter D-13 and P-4: a presigned or token-bearing address committed to the registry is a permanent access grant in git history; refusing it is a mechanical gate, so a hand edit or a PR cannot land one either (security finding sec2 of improve-d11-asset-kinds made it skill prose only).",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "critical": true,
+          "text": "Every source is refused, flagged or not, when it carries a credential: any userinfo (`user@host` or `user:secret@host`), or a query parameter whose name matches, case-insensitively, one entry of a single documented list in scripts/jocasta_common.py. The list includes at least `X-Amz-Signature`, `X-Amz-Credential`, `X-Goog-Signature`, `X-Goog-Credential`, `sig`, `token`, `access_token`, `key` and `api_key`. The check runs before reachability, so a refused source is never fetched, and it also runs under `--offline`. A URL with ordinary query parameters (e.g. `?tab=readme`) is not refused"
+        },
+        {
+          "id": "ac2",
+          "critical": true,
+          "text": "The validator's failure line for a credential-bearing source names the offending part, either `userinfo` or the parameter name, and never prints the source URL, the userinfo, or any query value. No other failure line for that entry prints the source either. Tests assert that the secret value and the full URL are absent from the validator's output"
+        },
+        {
+          "id": "ac3",
+          "critical": true,
+          "text": "scripts/stale_sweep.py skips an entry whose source carries a credential, with a notice that names the entry and the offending part and never prints the URL. It never probes such a source and never proposes deprecating it. tests/test_stale_sweep.py covers this"
+        },
+        {
+          "id": "ac4",
+          "text": "A fixture under tests/fixtures/invalid/ fails with that one credential line. skills/jocasta/references/schema.md's `source` row documents the refusal and the parameter list, citing D-13 and P-4. skills/jocasta/references/register.md's pre-draft credential check gains one sentence saying the validator enforces the same rule, and keeps its own check so the refusal comes before any drafting"
+        },
+        {
+          "id": "ac5",
+          "critical": true,
+          "text": "tests/test_common.py unit-tests the detector: userinfo, each listed parameter, case-insensitivity, parameter names that only contain a listed word (e.g. `monkey`, which must not match `key`), and harmless query strings. tests/test_register_reference.py pins the new register.md sentence. No test is deleted, skipped, or loosened"
+        },
+        {
+          "id": "ac6",
+          "text": "plan.verification passes"
+        }
+      ],
+      "predicted_files": [
+        "scripts/jocasta_common.py",
+        "scripts/validate.py",
+        "scripts/stale_sweep.py",
+        "skills/jocasta/references/schema.md",
+        "skills/jocasta/references/register.md",
+        "tests/test_common.py",
+        "tests/test_validate.py",
+        "tests/test_stale_sweep.py",
+        "tests/test_register_reference.py",
+        "tests/fixtures/"
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Teach register to set auth_required and remove the interim sign-in refusal (charter D-13)",
+      "status": "pending",
+      "depends_on": [
+        "2"
+      ],
+      "files": [
+        "skills/jocasta/references/register.md",
+        "tests/test_register_reference.py"
+      ],
+      "why": "Charter D-13 and R-2: the submitter never sees the schema, so the skill sets the flag itself where it can tell and asks one plain question only when the check shows an access refusal; the interim refusal of sign-in sources no longer describes the archive.",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "critical": true,
+          "text": "For a github.com source, register.md has the skill read `gh api repos/{o}/{r} --jq .private`. It writes `auth_required: true` without asking when that is true, and leaves the key out otherwise. For any other host it asks nothing up front. When the validator's `source` check fails with an access refusal, the skill asks one plain question, whether opening the asset needs a sign-in. On yes it adds `auth_required: true` and re-runs the validator; on no it treats the failure as a mistyped address, as today"
+        },
+        {
+          "id": "ac2",
+          "critical": true,
+          "text": "No text in register.md says an asset behind a sign-in cannot be recorded yet: not the admission note, not the source-failure refusal, and not its quoted message. Sources behind a sign-in are admitted as D-13 describes. The pre-draft credential check and the never-widen-sharing rule stay, and the no-address refusal keeps its meaning"
+        },
+        {
+          "id": "ac3",
+          "text": "register.md's entry template shows `auth_required: true` as a line written only when the flag is set. The drafting guidance says that for a page the skill cannot fetch because it is behind a sign-in, the submitter's own sentence is the material. The 'never surfaced as a question' and 'at most three short questions' wording stays true, with the access-refusal question counted only when it is actually asked"
+        },
+        {
+          "id": "ac4",
+          "critical": true,
+          "text": "tests/test_register_reference.py pins four things: the `.private` rule, the ask-only-after-an-access-refusal rule, the template line, and the absence of the old 'cannot record yet' wording. Tests that pinned the interim refusal are updated deliberately, and none is loosened"
+        },
+        {
+          "id": "ac5",
+          "text": "plan.verification passes"
+        }
+      ],
+      "predicted_files": [
+        "skills/jocasta/references/register.md",
+        "tests/test_register_reference.py"
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Mark sign-in sources in search and show, update SKILL.md and both READMEs for D-13, and finish the asset wording in ownership.md and adoption.md",
+      "status": "in_progress",
+      "depends_on": [],
+      "files": [
+        "skills/jocasta/references/search.md",
+        "tests/test_search_reference.py",
+        "skills/jocasta/SKILL.md",
+        "README.md",
+        "template/README.md",
+        "skills/jocasta/references/ownership.md",
+        "skills/jocasta/references/adoption.md",
+        "tests/test_plugin_skeleton.py",
+        "tests/test_template.py"
+      ],
+      "why": "Charter D-13 and P-1: a reader who hits a login page or a 404 should know that is expected rather than conclude the archive is wrong; the frame and READMEs must stop saying sign-in sources cannot be recorded, and D-11's asset wording is finished in the two references that still say tool.",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "critical": true,
+          "text": "skills/jocasta/references/search.md's candidate template and its 'Rules for each line' mark an entry with `auth_required: true` as `needs sign-in` beside its `source` line, and add nothing for an entry without the flag. The `show` protocol prints the same marker for a flagged entry. tests/test_search_reference.py pins the marker in the template, the rule, and `show`"
+        },
+        {
+          "id": "ac2",
+          "critical": true,
+          "text": "SKILL.md's Boundaries no longer says an asset behind a sign-in cannot be recorded yet. In one sentence it states D-13's rule: a source behind a sign-in is registered with `auth_required`, and the checks confirm only that its host answers. SKILL.md stays under 250 lines, and its mode table and trigger phrases are unchanged"
+        },
+        {
+          "id": "ac3",
+          "text": "README.md's admission paragraph and template/README.md's paragraph on private repositories (\"if your assets live in private repositories, `validate` and `stale-sweep` cannot confirm their sources are still there\") describe D-13: such sources are registered with `auth_required`, and the checks confirm only that their host answers. Everything else in those paragraphs stays, including the OctoSTS and organization-level policy caveats"
+        },
+        {
+          "id": "ac4",
+          "text": "skills/jocasta/references/ownership.md and skills/jocasta/references/adoption.md say 'asset' where the prose means any registered asset. Wording that a test or the trigger phrases pin stays, as do 'tool name' and the adoption.yaml 'tool key' rule"
+        },
+        {
+          "id": "ac5",
+          "critical": true,
+          "text": "Any wording test touched is updated deliberately to the new text, and none is deleted, skipped, or loosened. The R-8 forbidden-phrase scan and the N-6 guard stay green"
+        },
+        {
+          "id": "ac6",
+          "text": "plan.verification passes"
+        },
+        {
+          "id": "ac7",
+          "text": "README.md's machinery-version paragraph no longer claims that every entry-format change ships with a new tag and a new schema version. It says that an additive change ships in place under the same schema version, with the `v1` tag moved forward. Its examples are this plan's optional `auth_required` (D-13) and the widened `kind` list (D-11). The paragraph keeps its explanation of the schema-version mismatch. This task moves no tag"
+        }
+      ],
+      "predicted_files": [
+        "skills/jocasta/references/search.md",
+        "tests/test_search_reference.py",
+        "skills/jocasta/SKILL.md",
+        "README.md",
+        "template/README.md",
+        "skills/jocasta/references/ownership.md",
+        "skills/jocasta/references/adoption.md",
+        "tests/test_plugin_skeleton.py",
+        "tests/test_template.py"
+      ],
+      "worktree": "/Users/michael.barretta/workspace/worktrees/jocasta-auth-task-4",
+      "branch": "harness/feat-auth-required-sources/task-4"
+    }
+  ],
+  "plan_review_state": {
+    "rounds": [
+      {
+        "round": 1,
+        "started_at": "2026-12-09T09:28:22-05:00",
+        "duration_s": 84,
+        "model_resolved": null,
+        "verdict": "revise",
+        "findings": 2,
+        "applied": 2,
+        "deferred": 0,
+        "rejected": 0,
+        "exit": "ok",
+        "recorded_at": "2026-12-09T09:30:07-05:00"
+      },
+      {
+        "round": 2,
+        "started_at": "2026-12-09T09:30:15-05:00",
+        "duration_s": 65,
+        "model_resolved": null,
+        "verdict": "approve",
+        "findings": 0,
+        "applied": 0,
+        "deferred": 0,
+        "rejected": 0,
+        "exit": "ok",
+        "recorded_at": "2026-12-09T09:31:27-05:00"
+      }
+    ],
+    "threshold": "medium",
+    "max_rounds": 3,
+    "time_budget_s": 1200,
+    "round_timeout_s": 480,
+    "enabled_by": "auto",
+    "stop_reason": "approve",
+    "summary": "2 round(s); verdict approve; 2 applied / 0 deferred / 0 rejected",
+    "last_run_at": "2026-12-09T09:31:28-05:00"
+  },
+  "plan_review_findings": [
+    {
+      "id": "pr1",
+      "reviewer_ref": "f1",
+      "status": "applied",
+      "disposition_reason": "Task 3 now depends on task 2, which itself depends on task 1, so the register.md and test_register_reference.py edits are serialized and the flag behavior exists before it is documented.",
+      "dispositioned_at": "2026-12-09T09:30:07-05:00",
+      "supersedes": null,
+      "discovered_at": "2026-12-09T09:30:07-05:00",
+      "severity": "medium",
+      "confidence": 1,
+      "category": "parallel-conflict",
+      "target": "tasks[2].depends_on",
+      "title": "Registration and credential tasks edit the same files without an ordering edge",
+      "description": "Tasks 2 and 3 both modify register.md and test_register_reference.py, but neither depends on the other. Task 3 also documents flag handling supplied by task 1 without depending on it. Ordering task 3 after task 2 resolves both the overlapping edits and the missing implementation dependency.",
+      "evidence": "Parsed .claude/plans/feat-auth-required-sources.json: task 2 depends on ['1'], task 3 on []. Its lines 109/113 and 154/155 list the same two files. Opened register.md:37-51, where both tasks modify source-step guidance, and tests/test_register_reference.py:183-219, which pins the credential and login behavior.",
+      "recommendation": "Make task 3 depend on task 2, transitively including task 1.",
+      "suggested_change": {
+        "op": "modify",
+        "target": "tasks[2].depends_on",
+        "proposed": "[\"2\"]"
+      },
+      "round": 1
+    },
+    {
+      "id": "pr2",
+      "reviewer_ref": "f2",
+      "status": "applied",
+      "disposition_reason": "Added task 4 ac7. It is worded as the user's actual policy (an additive change ships in place under schema version 1 with v1 moved forward, chosen for both D-11 kinds and D-13), not as a one-off exception.",
+      "dispositioned_at": "2026-12-09T09:30:07-05:00",
+      "supersedes": null,
+      "discovered_at": "2026-12-09T09:30:07-05:00",
+      "severity": "medium",
+      "confidence": 0.99,
+      "category": "missing-task",
+      "target": "tasks[3].acceptance_criteria",
+      "title": "README retains a release rule that contradicts the schema-1 rollout",
+      "description": "Task 4 updates the admission and private-source paragraphs, but leaves the release-policy paragraph untouched. That paragraph requires every entry-format change to ship with a new tag and schema version, contradicting this feature's explicit schema-version-1 rollout. An implementer can satisfy every listed criterion while leaving conflicting upgrade instructions.",
+      "evidence": "Opened README.md:85: 'A change to the entry format therefore ships as a new tag and a new schema version together.' Opened CHARTER.md:133-134, which explicitly ships auth_required under schema version 1 and rejects version 2 for this optional field.",
+      "recommendation": "Add an acceptance criterion reconciling the existing release paragraph with D-13 and the separately approved tag move.",
+      "suggested_change": {
+        "op": "add",
+        "target": "tasks[3].acceptance_criteria",
+        "proposed": "{\"id\":\"ac7\",\"text\":\"README.md's machinery-version paragraph explicitly records D-13's exception: auth_required ships under schema version 1, and the v1 tag moves after merge only with separate approval. Remove or qualify the blanket claim that every entry-format change requires a new tag and schema version; retain the schema-version mismatch explanation. This task does not move any tag.\"}"
+      },
+      "round": 1
+    }
+  ],
+  "parallel_plan": {
+    "computed_at": "2026-12-09T10:39:43-05:00",
+    "base_branch": "main",
+    "cycle_base_sha": "0228afbfd1176bde9965748fec0a9bb8e4a7d1df",
+    "waves": [
+      {
+        "id": 1,
+        "tasks": [
+          "1",
+          "4"
+        ],
+        "notes": "Task 1 (scripts, schema.md, test_common, test_validate, test_stale_sweep, fixtures) and task 4 (search.md, SKILL.md, both READMEs, ownership.md, adoption.md, test_search_reference, test_plugin_skeleton, test_template) touch disjoint files and share no config or fixture. Task 4 renders the auth_required field task 1 adds; the field name and meaning are fixed by the plan, so the link is a documented contract, not a shared file."
+      },
+      {
+        "id": 2,
+        "tasks": [
+          "2"
+        ],
+        "notes": "Task 2 depends on task 1 and edits the same scripts, schema.md and tests (class 1 lexical), so it runs after wave 1 merges."
+      },
+      {
+        "id": 3,
+        "tasks": [
+          "3"
+        ],
+        "notes": "Task 3 depends on task 2 and shares register.md and test_register_reference with it (Codex pr1), so it runs after wave 2 merges."
+      }
+    ],
+    "predicted_files": {
+      "1": [
+        "scripts/jocasta_common.py",
+        "scripts/validate.py",
+        "scripts/stale_sweep.py",
+        "skills/jocasta/references/schema.md",
+        "tests/test_common.py",
+        "tests/test_validate.py",
+        "tests/test_stale_sweep.py",
+        "tests/fixtures/"
+      ],
+      "2": [
+        "scripts/jocasta_common.py",
+        "scripts/validate.py",
+        "scripts/stale_sweep.py",
+        "skills/jocasta/references/schema.md",
+        "skills/jocasta/references/register.md",
+        "tests/test_common.py",
+        "tests/test_validate.py",
+        "tests/test_stale_sweep.py",
+        "tests/test_register_reference.py",
+        "tests/fixtures/"
+      ],
+      "3": [
+        "skills/jocasta/references/register.md",
+        "tests/test_register_reference.py"
+      ],
+      "4": [
+        "skills/jocasta/references/search.md",
+        "tests/test_search_reference.py",
+        "skills/jocasta/SKILL.md",
+        "README.md",
+        "template/README.md",
+        "skills/jocasta/references/ownership.md",
+        "skills/jocasta/references/adoption.md",
+        "tests/test_plugin_skeleton.py",
+        "tests/test_template.py"
+      ]
+    }
+  }
+}

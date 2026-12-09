@@ -1,6 +1,23 @@
 {
   "plans": [
     {
+      "slug": "feat-auth-required-sources",
+      "title": "Admit sources behind a sign-in with an optional auth_required flag, and refuse credential-bearing sources (charter D-13)",
+      "status": "in_progress",
+      "mode": "dev",
+      "parallelism": "auto",
+      "autonomy": "interactive",
+      "tasks_total": 4,
+      "tasks_complete": 0,
+      "wave_state": "idle",
+      "current_wave": null,
+      "wave_tasks_in_flight": [],
+      "paused_reason": "",
+      "deferred_open": 0,
+      "updated": "2026-12-09T10:39:57-05:00",
+      "path": "/Users/michael.barretta/workspace/github/mbarretta/jocasta/.claude/plans/feat-auth-required-sources.json"
+    },
+    {
       "slug": "improve-d11-asset-kinds",
       "title": "Realign the validator, register protocol, and docs with D-11's any-address scope; give validate a read-only identity",
       "status": "complete",
